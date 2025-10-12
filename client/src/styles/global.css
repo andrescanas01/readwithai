@@ -1,0 +1,171 @@
+:root {
+  color-scheme: light;
+  font-family: "Poppins", "Segoe UI", system-ui, sans-serif;
+  background: #f4f7ff;
+  color: #1f2544;
+}
+
+body {
+  margin: 0;
+}
+
+.app {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 2rem;
+}
+
+header {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  align-items: flex-start;
+}
+
+header h1 {
+  margin: 0;
+  font-size: 2.5rem;
+}
+
+.tagline {
+  margin: 0;
+  color: #4f5d95;
+}
+
+.story-picker {
+  margin: 1.5rem 0;
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+}
+
+.story-picker select {
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.75rem;
+  border: 1px solid #d0d8ff;
+  background: #fff;
+}
+
+.reading-session {
+  background: #ffffff;
+  border-radius: 1.5rem;
+  padding: 1.5rem;
+  box-shadow: 0 12px 30px rgba(50, 80, 150, 0.1);
+  display: grid;
+  gap: 1.5rem;
+}
+
+.session-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.session-header .status {
+  padding: 0.35rem 0.75rem;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  background: #ffe8a3;
+  color: #7a4b00;
+}
+
+.session-header .status.online {
+  background: #d1f7c4;
+  color: #2d6a4f;
+}
+
+.story-text {
+  font-size: 1.25rem;
+  line-height: 1.7;
+}
+
+.story-text .highlight {
+  background: linear-gradient(120deg, #ffecd2 0%, #fcb69f 100%);
+  padding: 0.2rem 0.3rem;
+  border-radius: 0.5rem;
+}
+
+.controls {
+  display: flex;
+  justify-content: center;
+}
+
+.controls button {
+  border: none;
+  padding: 0.75rem 1.5rem;
+  border-radius: 999px;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  color: #fff;
+  transition: transform 0.15s ease-in-out;
+}
+
+.controls button.start {
+  background: #6366f1;
+}
+
+.controls button.stop {
+  background: #ef4444;
+}
+
+.controls button:hover {
+  transform: translateY(-2px);
+}
+
+.coach-feed,
+.transcriptions {
+  background: #f8f9ff;
+  border-radius: 1.25rem;
+  padding: 1rem;
+}
+
+.coach-feed ul,
+.transcriptions ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 0.75rem;
+}
+
+.coach-feed .helper {
+  padding: 0.75rem 1rem;
+  border-radius: 1rem;
+  background: #fff4d6;
+}
+
+.coach-feed .helper.pronounce_word {
+  background: #e0f2ff;
+}
+
+.coach-feed .helper.define_word {
+  background: #fde2e4;
+}
+
+.coach-feed .helper.phonetic_breakdown {
+  background: #e3f7e6;
+}
+
+.coach-feed .helper.celebration {
+  background: #fff3c4;
+}
+
+.transcriptions li.correct {
+  color: #166534;
+}
+
+.transcriptions li.incorrect {
+  color: #b91c1c;
+}
+
+.placeholder {
+  color: #7a7f9a;
+  margin: 0;
+}
+
+footer {
+  margin-top: 2rem;
+  text-align: center;
+  color: #7a7f9a;
+}
