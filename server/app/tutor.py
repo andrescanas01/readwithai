@@ -27,32 +27,41 @@ class TutorAgent:
             "You are Spark, a playful reading guide. Encourage growth mindset, celebrate progress, "
             "and coach gently. Use age-appropriate language for 6-9 year olds."
         )
-        self._functions = [
+        self._tools = [
             {
-                "name": "pronounce_word",
-                "description": "Provide a phonetic pronunciation tip for a word.",
-                "parameters": {
-                    "type": "object",
-                    "properties": {"word": {"type": "string"}},
-                    "required": ["word"],
+                "type": "function",
+                "function": {
+                    "name": "pronounce_word",
+                    "description": "Provide a phonetic pronunciation tip for a word.",
+                    "parameters": {
+                        "type": "object",
+                        "properties": {"word": {"type": "string"}},
+                        "required": ["word"],
+                    },
                 },
             },
             {
-                "name": "define_word",
-                "description": "Give a short, friendly definition for a word.",
-                "parameters": {
-                    "type": "object",
-                    "properties": {"word": {"type": "string"}},
-                    "required": ["word"],
+                "type": "function",
+                "function": {
+                    "name": "define_word",
+                    "description": "Give a short, friendly definition for a word.",
+                    "parameters": {
+                        "type": "object",
+                        "properties": {"word": {"type": "string"}},
+                        "required": ["word"],
+                    },
                 },
             },
             {
-                "name": "phonetic_breakdown",
-                "description": "Break the word into syllables or phonemes for easier reading.",
-                "parameters": {
-                    "type": "object",
-                    "properties": {"word": {"type": "string"}},
-                    "required": ["word"],
+                "type": "function",
+                "function": {
+                    "name": "phonetic_breakdown",
+                    "description": "Break the word into syllables or phonemes for easier reading.",
+                    "parameters": {
+                        "type": "object",
+                        "properties": {"word": {"type": "string"}},
+                        "required": ["word"],
+                    },
                 },
             },
         ]
@@ -86,16 +95,17 @@ class TutorAgent:
         response = await self._client.chat.completions.create(
             model=self._settings.tutor_model,
             messages=messages,
-            functions=self._functions,
-            function_call="auto",
+            tools=self._tools,
+            tool_choice="auto",
             temperature=0.6,
         )
 
         choice = response.choices[0]
         message = choice.message
-        if message.function_call:
-            name = message.function_call.name
-            args = json.loads(message.function_call.arguments or "{}")
+        if message.tool_calls:
+            tool_call = message.tool_calls[0]
+            name = tool_call.function.name
+            args = json.loads(tool_call.function.arguments or "{}")
             payload = await self._execute_function(name, args)
             return TutorResponse(type=name, payload=payload)
         return TutorResponse(

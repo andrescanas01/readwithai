@@ -7,6 +7,11 @@ from dataclasses import dataclass
 from functools import lru_cache
 from typing import Optional
 
+from dotenv import load_dotenv
+
+# Load .env file from the server directory
+load_dotenv()
+
 
 @dataclass(frozen=True)
 class Settings:
@@ -38,7 +43,7 @@ def get_settings() -> Settings:
         supabase_url=os.getenv("SUPABASE_URL"),
         supabase_anon_key=os.getenv("SUPABASE_ANON_KEY"),
         supabase_service_role_key=os.getenv("SUPABASE_SERVICE_ROLE_KEY"),
-        tutor_model=os.getenv("TUTOR_MODEL", "gpt-4o-mini"),
+        tutor_model=os.getenv("TUTOR_MODEL", "gpt-5-mini"),
         transcription_model=os.getenv("TRANSCRIPTION_MODEL", "gpt-4o-mini-transcribe"),
         app_environment=os.getenv("APP_ENV", "development"),
     )

@@ -169,3 +169,111 @@ footer {
   text-align: center;
   color: #7a7f9a;
 }
+
+/* Audio Feedback Indicators */
+.status-indicators {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+}
+
+.processing-status {
+  padding: 0.35rem 0.75rem;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  animation: pulse 2s ease-in-out infinite;
+}
+
+.processing-status.listening {
+  background: #dbeafe;
+  color: #1e40af;
+}
+
+.processing-status.processing {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.processing-status.transcribing {
+  background: #d1fae5;
+  color: #065f46;
+}
+
+@keyframes pulse {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.7;
+  }
+}
+
+.audio-meter-container {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.75rem 1rem;
+  background: #f8f9ff;
+  border-radius: 1rem;
+}
+
+.audio-meter-label {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: #4f5d95;
+  min-width: 90px;
+}
+
+.audio-meter {
+  flex: 1;
+  height: 24px;
+  background: #e5e7eb;
+  border-radius: 999px;
+  overflow: hidden;
+  position: relative;
+}
+
+.audio-meter-bar {
+  height: 100%;
+  background: linear-gradient(90deg, #10b981 0%, #3b82f6 50%, #8b5cf6 100%);
+  border-radius: 999px;
+  transition: width 0.1s ease-out;
+  box-shadow: 0 0 10px rgba(59, 130, 246, 0.5);
+}
+
+.transcript-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 1rem;
+  background: #fffbeb;
+  border-radius: 1rem;
+  border: 2px dashed #fbbf24;
+}
+
+.transcript-label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #92400e;
+}
+
+.transcript-text {
+  font-size: 1.125rem;
+  font-weight: 500;
+  color: #1f2937;
+  font-family: monospace;
+  animation: fadeIn 0.3s ease-in;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(-5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

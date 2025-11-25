@@ -1,4 +1,4 @@
-import { useCallback, useRef } from "react";
+import { useCallback, useRef, useState } from "react";
 
 const TARGET_SAMPLE_RATE = 16000;
 
@@ -45,11 +45,25 @@ function arrayBufferToBase64(buffer: ArrayBuffer) {
   return btoa(binary);
 }
 
+function calculateAudioLevel(buffer: Float32Array): number {
+  // Calculate RMS (Root Mean Square) of audio samples
+  let sum = 0;
+  for (let i = 0; i < buffer.length; i++) {
+    sum += buffer[i] * buffer[i];
+  }
+  const rms = Math.sqrt(sum / buffer.length);
+  // Normalize to 0-1 range (typical speech is around 0.1-0.3 RMS)
+  return Math.min(1, rms * 3);
+}
+
 export function useAudioStream(onChunk: (base64: string) => void) {
   const audioContextRef = useRef<AudioContext | null>(null);
   const processorRef = useRef<ScriptProcessorNode | null>(null);
   const sourceRef = useRef<MediaStreamAudioSourceNode | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
+
+  const [audioLevel, setAudioLevel] = useState(0);
+  const [isMicActive, setIsMicActive] = useState(false);
 
   const stop = useCallback(() => {
     processorRef.current?.disconnect();
@@ -60,6 +74,8 @@ export function useAudioStream(onChunk: (base64: string) => void) {
     sourceRef.current = null;
     audioContextRef.current = null;
     streamRef.current = null;
+    setAudioLevel(0);
+    setIsMicActive(false);
   }, []);
 
   const start = useCallback(async () => {
@@ -73,6 +89,11 @@ export function useAudioStream(onChunk: (base64: string) => void) {
 
     processor.onaudioprocess = (event) => {
       const inputBuffer = event.inputBuffer.getChannelData(0);
+
+      // Calculate and update audio level
+      const level = calculateAudioLevel(inputBuffer);
+      setAudioLevel(level);
+
       const downsampled = downsampleBuffer(inputBuffer, audioContext.sampleRate, TARGET_SAMPLE_RATE);
       const pcmBuffer = floatTo16BitPCM(downsampled);
       const base64 = arrayBufferToBase64(pcmBuffer);
@@ -86,7 +107,8 @@ export function useAudioStream(onChunk: (base64: string) => void) {
     processorRef.current = processor;
     sourceRef.current = source;
     streamRef.current = stream;
+    setIsMicActive(true);
   }, [onChunk]);
 
-  return { start, stop };
+  return { start, stop, audioLevel, isMicActive };
 }

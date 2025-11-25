@@ -23,9 +23,11 @@ export default function ReadingSession({ storyId }: ReadingSessionProps) {
     tutorMessages,
     transcriptionEvents,
     currentIndex,
-    isConnected
+    isConnected,
+    processingState,
+    partialTranscript
   } = useRealtimeTutor({ storyId });
-  const { start, stop } = useAudioStream(sendAudioChunk);
+  const { start, stop, audioLevel, isMicActive } = useAudioStream(sendAudioChunk);
 
   useEffect(() => {
     if (!isRecording) {
@@ -52,10 +54,39 @@ export default function ReadingSession({ storyId }: ReadingSessionProps) {
     <section className="reading-session">
       <div className="session-header">
         <h2>Story time</h2>
-        <span className={`status ${isConnected ? "online" : "offline"}`}>
-          {isConnected ? "Tutor online" : "Connecting..."}
-        </span>
+        <div className="status-indicators">
+          <span className={`status ${isConnected ? "online" : "offline"}`}>
+            {isConnected ? "Tutor online" : "Connecting..."}
+          </span>
+          {isRecording && (
+            <span className={`processing-status ${processingState}`}>
+              {processingState === "listening" && "🎤 Listening..."}
+              {processingState === "processing" && "⚙️ Processing..."}
+              {processingState === "transcribing" && "✍️ Transcribing..."}
+              {processingState === "idle" && ""}
+            </span>
+          )}
+        </div>
       </div>
+
+      {/* Audio Level Meter */}
+      {isRecording && isMicActive && (
+        <div className="audio-meter-container">
+          <div className="audio-meter-label">Audio level:</div>
+          <div className="audio-meter">
+            <div className="audio-meter-bar" style={{ width: `${audioLevel * 100}%` }} />
+          </div>
+        </div>
+      )}
+
+      {/* Partial Transcript Preview */}
+      {partialTranscript && (
+        <div className="transcript-preview">
+          <div className="transcript-label">Hearing:</div>
+          <div className="transcript-text">{partialTranscript}</div>
+        </div>
+      )}
+
       <p className="story-text">
         {words.map((word, index) => (
           <span key={`${word}-${index}`} className={index === currentIndex ? "highlight" : ""}>
