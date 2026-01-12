@@ -43,10 +43,42 @@ STORIES: Dict[str, Story] = {
 
 
 def get_story(story_id: str) -> Story:
+    """Get a story by ID, checking hardcoded stories first, then database.
+
+    Args:
+        story_id: Either a hardcoded story ID (flopsy, river) or a numeric database ID
+
+    Returns:
+        Story object
+
+    Raises:
+        KeyError: If story not found
+    """
+    # First check hardcoded stories
     story = STORIES.get(story_id)
-    if not story:
+    if story:
+        return story
+
+    # Try to parse as numeric ID for database lookup
+    try:
+        db_story_id = int(story_id)
+    except (ValueError, TypeError):
         raise KeyError(f"Story '{story_id}' not found")
-    return story
+
+    # Import here to avoid circular imports
+    from . import models
+
+    user_story = models.get_user_story(db_story_id)
+    if not user_story:
+        raise KeyError(f"Story '{story_id}' not found")
+
+    # Convert UserStory to Story object
+    return Story(
+        id=str(user_story.id),
+        title=user_story.title,
+        level="custom",
+        content=user_story.content,
+    )
 
 
 __all__ = ["Story", "STORIES", "get_story"]

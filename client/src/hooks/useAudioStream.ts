@@ -56,11 +56,21 @@ function calculateAudioLevel(buffer: Float32Array): number {
   return Math.min(1, rms * 3);
 }
 
-export function useAudioStream(onChunk: (base64: string) => void) {
+interface UseAudioStreamOptions {
+  onChunk: (base64: string) => void;
+  /** Bypass noise gate to send ALL audio (needed for OpenAI Realtime VAD) */
+  bypassNoiseGate?: boolean;
+}
+
+export function useAudioStream({ onChunk, bypassNoiseGate = false }: UseAudioStreamOptions) {
   const audioContextRef = useRef<AudioContext | null>(null);
   const processorRef = useRef<ScriptProcessorNode | null>(null);
   const sourceRef = useRef<MediaStreamAudioSourceNode | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
+
+  // Use ref to make bypassNoiseGate reactive within the audio callback
+  const bypassNoiseGateRef = useRef(bypassNoiseGate);
+  bypassNoiseGateRef.current = bypassNoiseGate;
 
   const [audioLevel, setAudioLevel] = useState(0);
   const [isMicActive, setIsMicActive] = useState(false);
@@ -97,7 +107,14 @@ export function useAudioStream(onChunk: (base64: string) => void) {
       const downsampled = downsampleBuffer(inputBuffer, audioContext.sampleRate, TARGET_SAMPLE_RATE);
       const pcmBuffer = floatTo16BitPCM(downsampled);
       const base64 = arrayBufferToBase64(pcmBuffer);
-      onChunk(base64);
+
+      // Noise gate: Only emit chunks if audio level is above threshold.
+      // HOWEVER: When bypassNoiseGate is true (realtime mode), send ALL audio.
+      // OpenAI's server_vad needs continuous audio to detect silence.
+      // Without continuous audio, it never sees "silence" and speech_stopped never fires.
+      if (bypassNoiseGateRef.current || level > 0.05) {
+        onChunk(base64);
+      }
     };
 
     source.connect(processor);

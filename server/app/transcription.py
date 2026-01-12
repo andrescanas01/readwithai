@@ -5,6 +5,7 @@ from __future__ import annotations
 import base64
 import json
 import logging
+import time
 from dataclasses import dataclass, field
 from difflib import SequenceMatcher
 from typing import Any, AsyncIterator, Dict, Optional
@@ -22,6 +23,7 @@ class WordResult:
     correct: bool
     similarity: float
     expected: str
+    error_type: Optional[str] = None  # "Visual", "Phonological", "Semantic", "None"
 
 
 @dataclass
@@ -29,20 +31,97 @@ class SessionState:
     story_id: str
     words: list[str]
     current_index: int = 0
-    attempts: Dict[str, int] = field(default_factory=dict)
+    # Map word index to number of attempts
+    word_attempts: Dict[int, int] = field(default_factory=dict)
+    last_activity_time: float = field(default_factory=time.time)
+    # ASR debouncing: track last incorrect attempt to avoid counting rapid duplicates
+    _last_incorrect_word: Optional[str] = None
+    _last_incorrect_time: float = 0.0
+    _last_incorrect_word_index: int = -1
+    # Debounce window in seconds - same word within this window won't increment attempts
+    DEBOUNCE_WINDOW: float = field(default=1.5, repr=False)
 
     def expected_word(self) -> str:
         return self.words[self.current_index] if self.current_index < len(self.words) else ""
 
+    def _is_debounced_duplicate(self, transcript_word: str) -> bool:
+        """Check if this is a duplicate of a recent incorrect attempt (ASR debouncing)."""
+        now = time.time()
+        normalized_word = transcript_word.lower().strip()
+
+        # Check if same word, same word_index, within debounce window
+        is_duplicate = (
+            self._last_incorrect_word is not None
+            and self._last_incorrect_word.lower().strip() == normalized_word
+            and self._last_incorrect_word_index == self.current_index
+            and (now - self._last_incorrect_time) < self.DEBOUNCE_WINDOW
+        )
+
+        return is_duplicate
+
+    def _record_incorrect_attempt(self, transcript_word: str) -> None:
+        """Record this incorrect attempt for debouncing purposes."""
+        self._last_incorrect_word = transcript_word
+        self._last_incorrect_time = time.time()
+        self._last_incorrect_word_index = self.current_index
+
     def register_attempt(self, transcript_word: str) -> WordResult:
+        self.last_activity_time = time.time()
         expected = self.expected_word()
+        if not expected:
+            return WordResult(word=transcript_word, correct=False, similarity=0.0, expected="", error_type="None")
+
         similarity = SequenceMatcher(None, expected.lower(), transcript_word.lower()).ratio()
         correct = similarity >= 0.85
-        key = expected.lower()
-        self.attempts[key] = self.attempts.get(key, 0) + 1
+
+        # Increment attempts for the current word index (with debouncing)
+        if not correct:
+            # Check if this is a debounced duplicate
+            if self._is_debounced_duplicate(transcript_word):
+                logger.info(f"ATTEMPT TRACKING: DEBOUNCED duplicate word_index={self.current_index}, "
+                           f"expected='{expected}', spoken='{transcript_word}' (within {self.DEBOUNCE_WINDOW}s window)")
+            else:
+                old_count = self.word_attempts.get(self.current_index, 0)
+                self.word_attempts[self.current_index] = old_count + 1
+                logger.info(f"ATTEMPT TRACKING: word_index={self.current_index}, expected='{expected}', "
+                           f"spoken='{transcript_word}', attempts: {old_count} -> {self.word_attempts[self.current_index]}")
+
+            # Always record for debouncing (even if debounced, to extend the window)
+            self._record_incorrect_attempt(transcript_word)
+
+        error_type = "None"
+        if not correct:
+            # Basic heuristic for error type (can be refined later)
+            if similarity > 0.6:
+                error_type = "Phonological"
+            elif similarity > 0.3:
+                error_type = "Visual"
+            else:
+                error_type = "Semantic" # or unknown
+
         if correct and self.current_index < len(self.words):
+            old_index = self.current_index
             self.current_index += 1
-        return WordResult(word=transcript_word, correct=correct, similarity=similarity, expected=expected)
+            # Clear debounce state when moving to a new word
+            self._last_incorrect_word = None
+            self._last_incorrect_time = 0.0
+            self._last_incorrect_word_index = -1
+            logger.info(f"ATTEMPT TRACKING: word_index advanced from {old_index} to {self.current_index}, "
+                       f"word_attempts state: {dict(self.word_attempts)}")
+
+        return WordResult(
+            word=transcript_word,
+            correct=correct,
+            similarity=similarity,
+            expected=expected,
+            error_type=error_type
+        )
+    
+    def get_attempts_for_current(self) -> int:
+        attempts = self.word_attempts.get(self.current_index, 0)
+        logger.info(f"ATTEMPT TRACKING: get_attempts_for_current() -> word_index={self.current_index}, "
+                   f"expected='{self.expected_word()}', attempts={attempts}")
+        return attempts
 
     @property
     def complete(self) -> bool:

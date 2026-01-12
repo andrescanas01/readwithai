@@ -1,0 +1,7 @@
+# Project Rules
+
+## Documentation Updates
+- After significant or long accepted code changes, review `agents.md` and `architecture.md`.
+- Update these files ONLY IF the changes affect the project's structure, tech stack, key workflows, or architectural patterns described therein.
+- Do not make trivial updates; ensure the documentation reflects the *current* state of the project.
+

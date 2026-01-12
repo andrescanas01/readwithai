@@ -1,41 +1,55 @@
-# ReadWithAI – Real-Time Reading Tutor MVP
+# ReadWithAI – Real-Time AI Reading Tutor
 
-ReadWithAI is an MVP for a playful, AI-assisted reading tutor that listens to a child reading aloud, highlights their place in the story, and provides gentle coaching in real time. The project is structured as a monorepo with a FastAPI backend and a Vite/React frontend.
+ReadWithAI is an AI-powered reading tutor that helps children learn to read using **Science of Reading** principles. It listens to children reading aloud, tracks their position in the story, detects errors and hesitations, and provides pedagogical interventions (visual cues, phonics hints, blending assists) via a multimodal interface.
 
 ## Features
 
-- 📚 **Story streaming UI** with current word highlighting and celebratory visuals.
-- 🎤 **Realtime audio capture** in the browser streaming 16 kHz PCM frames over WebSockets.
-- 🧠 **OpenAI-powered transcription and coaching** that checks each word and offers friendly hints via function calling.
-- 📈 **Progress persistence scaffolding** with Supabase for storing user/story stats.
-- 🚀 **Deployment ready** with `.env` templates, Docker-friendly backend and modern frontend build tooling.
+- 📚 **Story streaming UI** with current word highlighting and celebratory visuals
+- 🎤 **Real-time audio capture** streaming 16kHz PCM frames over WebSockets
+- 🧠 **Local ASR** using Wav2Vec2 for low-latency speech recognition (no cloud ASR required)
+- 🎯 **Phoneme-level assessment** via Azure Speech Services (optional) for targeted feedback
+- 🗣️ **Dual Tutor Brain Architecture**:
+  - **Regular Brain**: Gemini LLM + deterministic ladder + TTS
+  - **Realtime Brain**: OpenAI Realtime API for conversational tutoring (experimental)
+- 📈 **Progress persistence** scaffolding with Supabase
+- 🚀 **Deployment ready** with Docker-friendly backend and modern frontend tooling
 
 ## Project Layout
 
 ```
 readwithai/
-├── client/        # Vite + React frontend
-├── server/        # FastAPI backend with realtime transcription bridge
-└── README.md
+├── client/           # Vite + React frontend
+├── server/           # FastAPI backend with local ASR
+├── architecture.md   # Detailed system architecture
+├── agents.md         # AI agent development guidelines
+└── CLAUDE.md         # Claude Code instructions
 ```
 
-### Backend (`server/`)
+### Backend (`server/app/`)
 
-- `app/main.py`: FastAPI app, WebSocket endpoint, realtime relay and tutor orchestration.
-- `app/transcription.py`: OpenAI Realtime WebSocket client and word matching utilities.
-- `app/tutor.py`: LLM coach that decides when to supply pronunciation, definitions, or phonics hints.
-- `app/progress.py`: Supabase integration for tracking learner progress.
-- `app/stories.py`: Story catalog used by the MVP.
-- `.env.example`: Configuration template.
-- `pyproject.toml`: Python dependencies (`fastapi`, `websockets`, `httpx`, `openai`, `supabase`).
+| File | Description |
+|------|-------------|
+| `main.py` | FastAPI app, WebSocket handler, `TutorBrainMode` state machine |
+| `scoring.py` | **CRITICAL** - Wav2Vec2 ASR, audio buffering, fuzzy matching |
+| `tutor.py` | Regular brain - LLM pedagogical agent with tool-calling |
+| `tutor_controller.py` | Deterministic intervention ladder + coaching episodes |
+| `realtime_tutor.py` | Realtime brain - OpenAI Realtime API manager (experimental) |
+| `azure_pronunciation.py` | Azure Speech Services for phoneme assessment |
+| `phoneme_tracker.py` | Session-level phoneme history tracking |
+| `audio.py` | Server-side TTS for tutor voice clips |
+| `transcription.py` | Session state and attempt tracking |
+| `stories.py` | Story catalog |
+| `progress.py` | Supabase persistence |
 
-### Frontend (`client/`)
+### Frontend (`client/src/`)
 
-- `src/hooks/useAudioStream.ts`: Captures microphone audio, downsamples to 16 kHz PCM, encodes to base64.
-- `src/hooks/useRealtimeTutor.ts`: Manages the WebSocket session and stores transcription/tutor events.
-- `src/components/ReadingSession.tsx`: Core reading experience UI.
-- `src/styles/global.css`: Soft, kid-friendly visual design.
-- `.env.example`: Client environment variables.
+| File | Description |
+|------|-------------|
+| `hooks/useRealtimeTutor.ts` | WebSocket state management |
+| `hooks/useAudioStream.ts` | Microphone capture, downsampling, noise gating |
+| `hooks/useTutorAudio.ts` | Audio playback queue with karaoke highlighting |
+| `hooks/useRealtimeAudio.ts` | PCM16 playback for Realtime API |
+| `components/ReadingSession.tsx` | Main reading experience UI |
 
 ## Getting Started
 
@@ -43,21 +57,26 @@ readwithai/
 
 - Node.js 20+
 - Python 3.10+
-- An OpenAI API key with access to realtime transcription models
-- Optional: Supabase project credentials for persistence
+- An OpenAI API key (for TTS and Realtime API)
+- Optional: Gemini API key (for tutor LLM)
+- Optional: Azure Speech Services key (for phoneme assessment)
+- Optional: Supabase credentials (for persistence)
 
 ### Backend Setup
 
 ```bash
 cd server
-python -m venv .venv
-source .venv/bin/activate
-pip install -e .
-cp .env.example .env  # fill in your keys
-uvicorn app.main:app --reload
+uv sync                    # Install dependencies
+cp .env.example .env       # Configure API keys
+uv run uvicorn app.main:app --reload --port 8000
 ```
 
-The WebSocket endpoint is available at `ws://localhost:8000/ws/session`. The REST API exposes `GET /health` and `GET /stories`.
+The WebSocket endpoint is available at `ws://localhost:8000/ws/session`.
+
+API endpoints:
+- `GET /health` - Health check
+- `GET /stories` - Story catalog
+- `GET /config` - Feature flags
 
 ### Frontend Setup
 
@@ -68,16 +87,77 @@ cp .env.example .env
 npm run dev
 ```
 
-Open `http://localhost:5173` in a browser with microphone access enabled. Click **Start reading** to stream audio to the backend. Tutor hints appear in the “Coach corner”.
+Open `http://localhost:5173` in a browser with microphone access enabled.
 
-## Extending the MVP
+## Environment Variables
 
-- Swap in a managed TTS provider for server-generated audio hints.
-- Replace the placeholder story catalog with Supabase-hosted stories and teacher dashboards.
-- Integrate Supabase Auth to track learner identities and tailor content levels.
-- Add celebratory animations and badges for milestones.
-- Explore advanced pronunciation scoring (GOP) for phoneme-level feedback.
+### Required
+- `OPENAI_API_KEY` - For TTS, Realtime API, and fallback
+
+### Optional
+- `GEMINI_API_KEY` - Gemini tutor LLM (recommended)
+- `AZURE_SPEECH_KEY` - Azure phoneme assessment
+- `AZURE_SPEECH_REGION` - Azure region (default: `eastus`)
+- `AZURE_PRONUNCIATION_ENABLED` - Enable Azure (default: `false`)
+- `ENABLE_REALTIME_TUTORING` - Enable Realtime brain (default: `false`)
+- `SUPABASE_URL`, `SUPABASE_ANON_KEY` - Persistence
+
+## Architecture
+
+See `architecture.md` for detailed system diagrams and component breakdown.
+
+### Dual Tutor Brain
+
+The system has two tutor brains that share the same toolset:
+
+1. **Regular Brain** (`TutorBrainMode.REGULAR`)
+   - Gemini LLM for decision making
+   - Deterministic intervention ladder
+   - OpenAI TTS for voice
+   - Async background tasks
+
+2. **Realtime Brain** (`TutorBrainMode.REALTIME`)
+   - OpenAI Realtime API
+   - Native voice with server VAD
+   - Bidirectional audio streaming
+   - Conversational tutoring
+
+Only one brain is active at a time. When a child struggles (2+ failed attempts), the system can switch to the Realtime brain for more natural interaction.
+
+### Intervention Tools
+
+| Tool | Description |
+|------|-------------|
+| `cue_visual_attention` | Pulse/highlight the word |
+| `prompt_phonetic_sound` | Focus on specific grapheme/sound |
+| `model_blending_assist` | Break word into segments with audio |
+| `supply_word_model` | Read the word, ask for repetition |
+| `normalize_struggle` | Empathetic response for tricky words |
+| `celebrate_improvement` | Praise for progress |
+
+## Development
+
+See `CLAUDE.md` for development guidelines and `agents.md` for AI agent instructions.
+
+### Key Constraints
+
+- **ALWAYS** use `uv` for Python dependency management
+- **NEVER** commit secrets or API keys
+- **NEVER** block the event loop in `scoring.py`
+- **ASK FIRST** before changes to `scoring.py` or ASR model
+
+### Testing
+
+```bash
+# Backend
+cd server
+uv run pytest
+
+# Frontend type checking
+cd client
+npx tsc --noEmit
+```
 
 ## License
 
-This project is provided as an educational MVP. Customize and extend it to craft your own magical reading coach!
+This project is provided as an educational platform. Customize and extend it to craft your own reading tutor!
