@@ -64,6 +64,7 @@ type SessionConfigMessage = {
   type: "session_config";
   realtime_tutoring_enabled: boolean;
   azure_pronunciation_enabled: boolean;
+  realtime_client_side: boolean;
 };
 
 type ServerMessage = TutorMessage | TutorActionMessage | TranscriptionMessage | TranscriptionDeltaMessage | TranscriptionUpdateMessage | TranscriptionCompletedMessage | RealtimeModeStartMessage | RealtimeModeEndMessage | RealtimeAudioMessage | RealtimeAudioDoneMessage | SessionConfigMessage;
@@ -77,6 +78,7 @@ export type RealtimeModeState = {
 export type SessionConfig = {
   realtimeTutoringEnabled: boolean;
   azurePronunciationEnabled: boolean;
+  realtimeClientSide: boolean;
 };
 
 type UseRealtimeTutorOptions = {
@@ -99,6 +101,7 @@ export function useRealtimeTutor({ storyId, onRealtimeAudio, onRealtimeAudioDone
   const [sessionConfig, setSessionConfig] = useState<SessionConfig>({
     realtimeTutoringEnabled: false,
     azurePronunciationEnabled: false,
+    realtimeClientSide: false,
   });
   const wsRef = useRef<WebSocket | null>(null);
   const onRealtimeAudioRef = useRef(onRealtimeAudio);
@@ -179,6 +182,7 @@ export function useRealtimeTutor({ storyId, onRealtimeAudio, onRealtimeAudioDone
         setSessionConfig({
           realtimeTutoringEnabled: data.realtime_tutoring_enabled,
           azurePronunciationEnabled: data.azure_pronunciation_enabled,
+          realtimeClientSide: data.realtime_client_side ?? false,
         });
       }
     });

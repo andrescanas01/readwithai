@@ -33,7 +33,8 @@ readwithai/
 | `scoring.py` | **CRITICAL** - Wav2Vec2 ASR, audio buffering, fuzzy matching |
 | `tutor.py` | Regular brain - LLM pedagogical agent with tool-calling |
 | `tutor_controller.py` | Deterministic intervention ladder + coaching episodes |
-| `realtime_tutor.py` | Realtime brain - OpenAI Realtime API manager (experimental) |
+| `realtime/` | Realtime brain - provider abstraction (OpenAI, Gemini, client-side) |
+| `realtime_routes.py` | REST endpoints for client-side realtime sessions |
 | `azure_pronunciation.py` | Azure Speech Services for phoneme assessment |
 | `phoneme_tracker.py` | Session-level phoneme history tracking |
 | `audio.py` | Server-side TTS for tutor voice clips |
@@ -46,6 +47,7 @@ readwithai/
 | File | Description |
 |------|-------------|
 | `hooks/useRealtimeTutor.ts` | WebSocket state management |
+| `hooks/useClientRealtimeTutor.ts` | Client-side OpenAI Agents SDK (WebRTC) |
 | `hooks/useAudioStream.ts` | Microphone capture, downsampling, noise gating |
 | `hooks/useTutorAudio.ts` | Audio playback queue with karaoke highlighting |
 | `hooks/useRealtimeAudio.ts` | PCM16 playback for Realtime API |
@@ -100,6 +102,7 @@ Open `http://localhost:5173` in a browser with microphone access enabled.
 - `AZURE_SPEECH_REGION` - Azure region (default: `eastus`)
 - `AZURE_PRONUNCIATION_ENABLED` - Enable Azure (default: `false`)
 - `ENABLE_REALTIME_TUTORING` - Enable Realtime brain (default: `false`)
+- `REALTIME_CLIENT_SIDE` - Use client-side WebRTC (default: `true`)
 - `SUPABASE_URL`, `SUPABASE_ANON_KEY` - Persistence
 
 ## Architecture
@@ -117,7 +120,10 @@ The system has two tutor brains that share the same toolset:
    - Async background tasks
 
 2. **Realtime Brain** (`TutorBrainMode.REALTIME`)
-   - OpenAI Realtime API
+   - Three provider options:
+     - **Server-side OpenAI**: WebSocket to OpenAI Realtime API
+     - **Server-side Gemini**: Google ADK bidi-streaming
+     - **Client-side OpenAI**: WebRTC via Agents SDK (lowest latency)
    - Native voice with server VAD
    - Bidirectional audio streaming
    - Conversational tutoring

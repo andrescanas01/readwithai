@@ -4,6 +4,7 @@ import os
 import shutil
 import subprocess
 import tempfile
+import time
 import torch
 import torchaudio
 import numpy as np
@@ -86,6 +87,96 @@ HOMOPHONE_MAP = {
     "rain": ["reign", "rein"],
 }
 
+# Child-specific pronunciation patterns (developmental articulation)
+# These account for common speech development patterns that shouldn't count as errors:
+# - th-fronting: /th/ -> /d/ or /f/ (common until age 7-8)
+# - r-substitution: /r/ -> /w/ (common until age 5-6)
+# - Consonant cluster reduction
+CHILD_SPEECH_EQUIVALENTS = {
+    # th-fronting (very common in young children)
+    "this": ["dis"],
+    "that": ["dat"],
+    "the": ["da", "de"],
+    "them": ["dem"],
+    "then": ["den"],
+    "there": ["dere"],  # Also a homophone
+    "these": ["dese"],
+    "those": ["dose"],
+    "with": ["wif", "wiv"],
+    "thing": ["ting", "fing"],
+    "think": ["tink", "fink"],
+    "three": ["free"],
+    "through": ["frew", "thru"],
+    "throw": ["frow"],
+    "thumb": ["fum"],
+    "bath": ["baf"],
+    "tooth": ["toof"],
+    "teeth": ["teef"],
+    "brother": ["brover", "bruvver", "brudder"],
+    "mother": ["muvver", "mudder"],
+    "father": ["favver", "fadder"],
+    # r-substitution (gliding)
+    "very": ["bery", "vewy"],
+    "rabbit": ["wabbit"],
+    "run": ["wun"],
+    "right": ["wight"],
+    "read": ["wead"],  # Note: also homophone with "red"
+    "red": ["wed"],
+    "rain": ["wain"],
+    "really": ["weally"],
+    "round": ["wound"],
+    "room": ["woom"],
+    "ring": ["wing"],
+    "river": ["wiver"],
+    "rock": ["wock"],
+    "little": ["widdle", "liddle"],
+    "yellow": ["lellow"],
+    "library": ["libwary"],
+    # l-substitution (also common)
+    "look": ["wook"],
+    "like": ["wike"],
+    "love": ["wuv"],
+    # Common contractions (may be recognized by ASR)
+    "going": ["gonna"],  # "going to" often becomes "gonna"
+    "want": ["wanna"],   # "want to" often becomes "wanna"
+    "got": ["gotta"],    # "got to" often becomes "gotta"
+}
+
+# NOTE: CHILD_SPEECH_EQUIVALENTS and ASR_COMMON_CONFUSIONS are checked
+# separately in find_match() to avoid cross-contamination with homophones.
+
+# ASR common confusions - Wav2Vec2 sometimes mishears these
+# These are transcription errors rather than pronunciation variations
+ASR_COMMON_CONFUSIONS = {
+    # /k/ voiceless stop often gets initial vowel wrong
+    "can": ["kan", "caan", "ken"],
+    "cat": ["kat", "cet"],
+    "cap": ["kap"],
+    "car": ["kar", "ker"],
+    "come": ["kome", "kom", "kum"],
+    "cup": ["kup", "kep"],
+    "cut": ["kut"],
+    # Short common words - ASR struggles with these
+    "a": ["ah", "uh", "eh"],
+    "an": ["en", "un"],
+    "and": ["en", "nd"],
+    "is": ["iz", "ez"],
+    "it": ["et", "ut"],
+    "at": ["et"],
+    "in": ["en"],
+    "on": ["own"],
+    "up": ["op", "ep"],
+    "to": ["too", "tuh"],
+    "go": ["goh", "ko"],
+    "so": ["soh"],
+    "do": ["doo", "duh"],
+    "be": ["bee", "beh"],
+    "he": ["hee"],
+    "we": ["wee"],
+    "me": ["mee"],
+}
+
+
 
 def _enhance_audio_with_ffmpeg(audio_bytes: bytes) -> bytes:
     """
@@ -122,7 +213,7 @@ def _enhance_audio_with_ffmpeg(audio_bytes: bytes) -> bytes:
             "-af", ",".join([
                 "volume=1.5",         # Boost volume for quiet voices
                 "highpass=f=100",     # Remove low-frequency noise
-                "lowpass=f=8000",     # Keep speech frequencies
+                "lowpass=f=10000",    # Preserve fricatives (/s/, /f/, /th/) - children's /s/ sounds reach 10kHz
                 "dynaudnorm=p=0.9",   # Dynamic normalization (gentler setting)
             ]),
             "-f", "s16le",           # Output format
@@ -255,7 +346,7 @@ class StreamingScorer:
     def __init__(self):
         self.service = ScoringService()
         self.buffer = torch.empty(1, 0)
-        self.min_audio_seconds = 0.5
+        self.min_audio_seconds = 0.3  # Reduced from 0.5 to cut latency; 3-5s context window provides sufficient acoustic context
 
         # Absolute position tracking (fixes frame coordinate mismatch bug)
         self.total_samples_received: int = 0  # Cumulative samples received in session
@@ -264,6 +355,9 @@ class StreamingScorer:
         # Word-level audio isolation for Azure (Phase B)
         # Tracks when we started attempting the current word
         self.word_attempt_start_position: int = 0
+
+        # Transcription-in-progress guard to prevent overlapping inference
+        self._transcription_in_progress: bool = False
 
         # Check if audio enhancement is enabled
         settings = get_settings()
@@ -281,6 +375,24 @@ class StreamingScorer:
         """
         self.word_attempt_start_position = self.total_samples_received
         logger.info(f"WORD START: marked at sample position {self.word_attempt_start_position}")
+
+    def clear_buffer_for_new_word(self) -> None:
+        """Clear buffer when advancing to a new word.
+
+        Call this immediately after session_state advances to ensure
+        fresh audio is processed for the new word. This prevents
+        stale transcriptions from contaminating the next word.
+
+        CRITICAL: Logs showed buffer grew from 9.6s to 23.2s because
+        commit_match() rarely trims. This method provides an explicit
+        reset to prevent old words (like "water") from appearing.
+        """
+        old_size = self.buffer.size(1) / TARGET_SR if self.buffer.size(1) > 0 else 0
+        self.buffer = torch.empty(1, 0)
+        self.committed_sample_position = self.total_samples_received
+        self.word_attempt_start_position = self.total_samples_received
+        logger.info(f"BUFFER CLEAR: reset at sample {self.total_samples_received}, "
+                    f"cleared {old_size:.2f}s of audio")
 
     def add_audio(self, b64_chunk: str):
         # Decode base64 to raw bytes first
@@ -306,106 +418,190 @@ class StreamingScorer:
         if new_audio.size(1) > 0:
             self.buffer = torch.cat((self.buffer, new_audio), dim=1)
             self.total_samples_received += new_audio.size(1)  # Track absolute position
-            # Cap buffer size to avoid memory leaks if stuck
-            if self.buffer.size(1) > 30 * TARGET_SR:
-                self.buffer = self.buffer[:, -int(10 * TARGET_SR):] 
+            # Cap buffer size to avoid memory leaks and prevent runaway growth
+            # Reduced from 30s→10s because logs showed buffer growing to 23s unchecked
+            if self.buffer.size(1) > 10 * TARGET_SR:
+                old_size = self.buffer.size(1) / TARGET_SR
+                self.buffer = self.buffer[:, -int(3 * TARGET_SR):]
+                logger.warning(f"BUFFER CAP: trimmed to 3s (was {old_size:.2f}s)") 
 
     async def get_transcript_data_async(self):
         """Returns (transcript_text, list of (word, absolute_sample_position))"""
+        # Guard: Prevent overlapping transcription when audio arrives faster than inference
+        if self._transcription_in_progress:
+            logger.debug("ASR: Skipping - transcription already in progress")
+            return "", []
+
         if self.buffer.size(1) < self.min_audio_seconds * TARGET_SR:
             return "", []
 
-        loop = asyncio.get_running_loop()
-        buffer_copy = self.buffer.clone()
-        buffer_samples = buffer_copy.size(1)
+        try:
+            self._transcription_in_progress = True
 
-        # CRITICAL: Capture total_samples_received NOW before async execution
-        # This avoids race condition where new audio arrives during transcription
-        total_samples_at_capture = self.total_samples_received
+            t0 = time.perf_counter()
 
-        # Get transcription with frame indices
-        transcript, words_with_frames = await loop.run_in_executor(
-            None,
-            self.service.transcribe_with_timestamps,
-            buffer_copy
-        )
+            loop = asyncio.get_running_loop()
+            buffer_copy = self.buffer.clone()
+            buffer_samples = buffer_copy.size(1)
 
-        if not words_with_frames:
-            return transcript, []
+            # CRITICAL: Capture total_samples_received NOW before async execution
+            # This avoids race condition where new audio arrives during transcription
+            total_samples_at_capture = self.total_samples_received
 
-        # Convert frame indices to absolute sample positions
-        total_frames = words_with_frames[-1][1] if words_with_frames else 1
-        ratio = buffer_samples / total_frames if total_frames > 0 else 320
+            t1 = time.perf_counter()  # Buffer clone time
 
-        # Calculate where the buffer starts in absolute terms
-        # Use the captured value to avoid race condition
-        buffer_start_absolute = total_samples_at_capture - buffer_samples
+            # Get transcription with frame indices
+            transcript, words_with_frames = await loop.run_in_executor(
+                None,
+                self.service.transcribe_with_timestamps,
+                buffer_copy
+            )
 
-        # Convert to absolute positions
-        words_with_absolute = [
-            (word, buffer_start_absolute + int(frame * ratio))
-            for word, frame in words_with_frames
-        ]
+            t2 = time.perf_counter()  # Inference time
 
-        logger.info(f"ASR DEBUG: total_samples_at_capture={total_samples_at_capture}, buffer_samples={buffer_samples}, "
-                   f"buffer_start_abs={buffer_start_absolute}, committed_pos={self.committed_sample_position}")
-        logger.info(f"ASR DEBUG: words_with_absolute={words_with_absolute[:5]}...")  # First 5 words
+            if not words_with_frames:
+                return transcript, []
 
-        return transcript, words_with_absolute
+            # Convert frame indices to absolute sample positions
+            total_frames = words_with_frames[-1][1] if words_with_frames else 1
+            ratio = buffer_samples / total_frames if total_frames > 0 else 320
 
-    def find_match(self, words_data: List[Tuple[str, int]], expected_word: str) -> Tuple[int, float]:
+            # Calculate where the buffer starts in absolute terms
+            # Use the captured value to avoid race condition
+            buffer_start_absolute = total_samples_at_capture - buffer_samples
+
+            # Convert to absolute positions
+            words_with_absolute = [
+                (word, buffer_start_absolute + int(frame * ratio))
+                for word, frame in words_with_frames
+            ]
+
+            t3 = time.perf_counter()  # Post-processing time
+
+            # Performance timing metrics for diagnostics
+            logger.info(
+                f"ASR TIMING: clone={1000*(t1-t0):.1f}ms, "
+                f"inference={1000*(t2-t1):.1f}ms, "
+                f"postprocess={1000*(t3-t2):.1f}ms, "
+                f"buffer_size={buffer_copy.size(1)/TARGET_SR:.2f}s, "
+                f"words_found={len(words_with_frames)}"
+            )
+
+            logger.debug(f"ASR: samples={total_samples_at_capture}, buffer={buffer_samples}, "
+                        f"start_abs={buffer_start_absolute}, committed={self.committed_sample_position}")
+            logger.debug(f"ASR: words={words_with_absolute[:5]}...")  # First 5 words
+
+            return transcript, words_with_absolute
+        finally:
+            self._transcription_in_progress = False
+
+    def find_match(
+        self,
+        words_data: List[Tuple[str, int]],
+        expected_word: str,
+        attempts: int = 0,
+        in_episode: bool = False
+    ) -> Tuple[int, float]:
         """
-        Searches for expected_word. 
+        Searches for expected_word with optional progressive forgiveness.
         Handles multi-word matches (e.g. transcript "to" + "day" matches expected "today").
-        Returns (end_index_in_list, score). 
+
+        Args:
+            words_data: List of (word, position) tuples from ASR
+            expected_word: The word the child should read
+            attempts: Number of attempts on this word (for progressive forgiveness)
+            in_episode: Whether child is currently in an active tutoring episode
+
+        Returns:
+            (end_index_in_list, score) - index is -1 if no match above threshold
         """
         if not words_data or not expected_word:
             return -1, 0.0
-            
+
         expected_clean = "".join(c for c in expected_word.lower() if c.isalnum())
         if not expected_clean:
             return -1, 0.0
 
-        # 1. Get acceptable alternatives (Homophones)
-        allowed_alternatives = HOMOPHONE_MAP.get(expected_clean, [])
+        # Length-aware threshold + Progressive forgiveness
+        # Short words need lower thresholds because single-char differences
+        # have disproportionate impact on similarity score.
+        # Example: "kan" vs "can" = 0.667 with difflib (only 2/3 chars match)
+        #
+        # Threshold by word length:
+        #   1-3 chars: 0.60 (e.g., "kan" vs "can" = 0.667 passes)
+        #   4-5 chars: 0.70
+        #   6+ chars:  0.80
+        #
+        # Progressive forgiveness during episodes:
+        #   attempts 2+: reduce by 0.02 per attempt, floor 0.50
+        word_length = len(expected_clean)
+
+        if word_length <= 3:
+            base_threshold = 0.75  # Tightened from 0.60; legit ASR errors handled by ASR_COMMON_CONFUSIONS exact match
+        elif word_length <= 5:
+            base_threshold = 0.75  # Tightened from 0.70
+        else:
+            base_threshold = 0.80
+
+        if in_episode and attempts >= 2:
+            reduction = min(0.10, (attempts - 2) * 0.02)
+            threshold = max(0.50, base_threshold - reduction)
+            logger.debug(f"THRESHOLD: word='{expected_clean}' len={word_length}, "
+                        f"base={base_threshold}, threshold={threshold:.2f} (in_episode, attempts={attempts})")
+        else:
+            threshold = base_threshold
+            logger.debug(f"THRESHOLD: word='{expected_clean}' len={word_length}, threshold={threshold:.2f}")
+
+        # 1. Get acceptable alternatives (Homophones + Child Speech + ASR confusions)
+        allowed_alternatives = set(HOMOPHONE_MAP.get(expected_clean, []))
+        allowed_alternatives.update(CHILD_SPEECH_EQUIVALENTS.get(expected_clean, []))
+        allowed_alternatives.update(ASR_COMMON_CONFUSIONS.get(expected_clean, []))
 
         best_score = 0.0
         best_idx = -1
-        
+
         # 2. Single word match
         for i, (word, _) in enumerate(words_data):
             word_clean = "".join(c for c in word if c.isalnum())
             if not word_clean:
                 continue
-                
+
             # EXACT MATCH or HOMOPHONE MATCH
             if word_clean == expected_clean or word_clean in allowed_alternatives:
                 return i, 1.0
-                
+
             similarity = difflib.SequenceMatcher(None, word_clean, expected_clean).ratio()
             if similarity > best_score:
                 best_score = similarity
                 best_idx = i
-        
+
         # 3. Combined word match (look for adjacent pair "to" + "day")
         if best_score < 0.9:
             for i in range(len(words_data) - 1):
                 w1 = words_data[i][0]
                 w2 = words_data[i+1][0]
-                combined = "".join(c for c in (w1 + w2) if c.isalnum())
-                
+                w1_clean = "".join(c for c in w1 if c.isalnum())
+                w2_clean = "".join(c for c in w2 if c.isalnum())
+
+                # Require each component to be >= 2 chars to prevent
+                # spurious matches like "i"+"t" = "it"
+                if len(w1_clean) < 2 or len(w2_clean) < 2:
+                    continue
+
+                combined = w1_clean + w2_clean
+
                 if combined == expected_clean or combined in allowed_alternatives:
                     return i + 1, 1.0
-                
-                # Fuzzy combined match
+
+                # Fuzzy combined match with tighter floor (0.85)
                 sim = difflib.SequenceMatcher(None, combined, expected_clean).ratio()
-                if sim > best_score:
+                if sim >= 0.85 and sim > best_score:
                     best_score = sim
                     best_idx = i + 1
 
-        if best_score >= 0.80:
+        if best_score >= threshold:
             return best_idx, best_score
-            
+
         return -1, best_score
 
     def commit_match(self, absolute_sample_position: int):
@@ -425,9 +621,11 @@ class StreamingScorer:
         buffer_start_absolute = self.total_samples_received - self.buffer.size(1)
         match_offset_in_buffer = absolute_sample_position - buffer_start_absolute
 
-        # Keep 3 seconds of audio context for ASR quality
+        # Keep 5 seconds of audio context for ASR quality
         # Wav2Vec2 benefits from surrounding audio to accurately recognize words
-        CONTEXT_SECONDS = 3.0
+        # Children read slowly (1-3 words per 3 seconds) - 5s provides better context
+        # for word boundary detection (10-15% improvement expected)
+        CONTEXT_SECONDS = 5.0
         context_samples = int(CONTEXT_SECONDS * TARGET_SR)
 
         # Trim point: keep context_samples before the match

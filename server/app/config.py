@@ -37,11 +37,31 @@ class Settings:
     azure_timeout_seconds: float = 2.0
 
     # Realtime API Tutoring Mode (experimental, isolated feature)
-    # When enabled, struggles trigger OpenAI Realtime API for natural conversation
-    # Uses Semantic VAD for intelligent turn detection
+    # When enabled, struggles trigger realtime API for natural conversation
     enable_realtime_tutoring: bool = False
     realtime_max_duration_seconds: float = 45.0
     realtime_max_turns: int = 5
+
+
+    # Realtime mode behavior - control parallel ASR/Azure during realtime sessions
+    # When False (default), local ASR continues during realtime tutoring to detect correct words
+    # This allows ASR to interrupt the tutor when the child says the word correctly
+    realtime_disable_local_asr: bool = False
+    # When True, Azure pronunciation assessment is paused during realtime tutoring
+    realtime_disable_azure: bool = True
+
+    # Client-side Realtime mode (OpenAI Agents SDK with WebRTC)
+    # When True, struggling readers connect directly to OpenAI via WebRTC in the browser
+    # When False, audio is routed through our backend WebSocket (server-side realtime)
+    realtime_client_side: bool = True  # Default to client-side for better latency
+
+    # Graphiti Memory System (personalized learning memory)
+    # When enabled, tracks phoneme struggles, reading rules, and learning progress
+    # across sessions using a Neo4j knowledge graph
+    memory_enabled: bool = False
+    neo4j_uri: str = "bolt://localhost:7687"
+    neo4j_user: str = "neo4j"
+    neo4j_password: str = "readwithai_dev"
 
     @property
     def supabase_enabled(self) -> bool:
@@ -93,7 +113,6 @@ def get_settings() -> Settings:
         azure_timeout_seconds = 2.0
 
     # Realtime API Tutoring Mode (experimental)
-    # Uses Semantic VAD for intelligent turn detection
     enable_realtime_tutoring = os.getenv("ENABLE_REALTIME_TUTORING", "").lower() in ("true", "1", "yes")
     realtime_max_duration_str = os.getenv("REALTIME_MAX_DURATION_SECONDS", "45.0")
     realtime_max_turns_str = os.getenv("REALTIME_MAX_TURNS", "5")
@@ -105,6 +124,22 @@ def get_settings() -> Settings:
         realtime_max_turns = int(realtime_max_turns_str)
     except ValueError:
         realtime_max_turns = 5
+
+
+    # Realtime mode behavior - ASR continues by default to detect correct words
+    realtime_disable_local_asr = os.getenv("REALTIME_DISABLE_LOCAL_ASR", "false").lower() in ("true", "1", "yes")
+    realtime_disable_azure = os.getenv("REALTIME_DISABLE_AZURE", "true").lower() in ("true", "1", "yes")
+
+    # Client-side vs server-side realtime mode
+    # When True, browser connects directly to OpenAI via WebRTC (lower latency)
+    # When False, audio routes through our backend WebSocket (server-side processing)
+    realtime_client_side = os.getenv("REALTIME_CLIENT_SIDE", "true").lower() in ("true", "1", "yes")
+
+    # Graphiti Memory System settings
+    memory_enabled = os.getenv("MEMORY_ENABLED", "").lower() in ("true", "1", "yes")
+    neo4j_uri = os.getenv("NEO4J_URI", "bolt://localhost:7687")
+    neo4j_user = os.getenv("NEO4J_USER", "neo4j")
+    neo4j_password = os.getenv("NEO4J_PASSWORD", "readwithai_dev")
 
     return Settings(
         openai_api_key=api_key,
@@ -124,6 +159,13 @@ def get_settings() -> Settings:
         enable_realtime_tutoring=enable_realtime_tutoring,
         realtime_max_duration_seconds=realtime_max_duration_seconds,
         realtime_max_turns=realtime_max_turns,
+        realtime_disable_local_asr=realtime_disable_local_asr,
+        realtime_disable_azure=realtime_disable_azure,
+        realtime_client_side=realtime_client_side,
+        memory_enabled=memory_enabled,
+        neo4j_uri=neo4j_uri,
+        neo4j_user=neo4j_user,
+        neo4j_password=neo4j_password,
     )
 
 

@@ -14,8 +14,8 @@ from typing import Optional
 
 logger = logging.getLogger(__name__)
 
-# Model for image generation
-IMAGE_MODEL = "gemini-2.5-flash-preview-04-17"
+# Model for image generation (Gemini 2.5 Flash Image - "nano banana")
+IMAGE_MODEL = "gemini-2.5-flash-image"
 
 
 class IllustrationGenerator:
@@ -47,7 +47,7 @@ class IllustrationGenerator:
 
                 self._client = genai.Client(
                     api_key=self.api_key,
-                    http_options=types.HttpOptions(api_version="v1alpha"),
+                    http_options=types.HttpOptions(api_version="v1beta"),
                 )
             except ImportError:
                 logger.error(

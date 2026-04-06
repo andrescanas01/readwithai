@@ -19,7 +19,8 @@
   - `scoring.py`: **CRITICAL**. Real-time audio buffering & scoring logic.
   - `tutor.py`: LLM-based pedagogical agent (Regular brain).
   - `tutor_controller.py`: Deterministic intervention ladder + active coaching episode tracking.
-  - `realtime_tutor.py`: OpenAI Realtime API session manager (Realtime brain, experimental).
+  - `realtime/`: Realtime tutor provider abstraction (OpenAI, Gemini, client-side).
+  - `realtime_routes.py`: REST endpoints for client-side WebRTC sessions.
   - `azure_pronunciation.py`: Azure Speech Services for phoneme-level assessment.
   - `phoneme_tracker.py`: Session-level phoneme history tracking.
   - `audio.py`: Server-side Text-to-Speech (TTS) for tutor voice audio clips.
@@ -79,10 +80,11 @@ uv run uvicorn app.main:app --reload --port 8000  # Start backend server
     - `AZURE_SPEECH_REGION` - Azure region (default: `eastus`)
     - `AZURE_PRONUNCIATION_ENABLED` - Enable phoneme-level assessment
   - **Realtime (experimental):**
-    - `ENABLE_REALTIME_TUTORING` - Enable Realtime API brain
+    - `ENABLE_REALTIME_TUTORING` - Enable Realtime brain
+    - `REALTIME_CLIENT_SIDE` - Use client-side WebRTC (default: true)
     - `REALTIME_MAX_DURATION_SECONDS` - Max session duration
     - `REALTIME_MAX_TURNS` - Max conversation turns
-- **Dual Tutor Brain:** The system has two tutor brains (Regular + Realtime) controlled by `TutorBrainMode` enum. Only one is active at a time.
+- **Dual Tutor Brain:** The system has two tutor brains (Regular + Realtime) controlled by `TutorBrainMode` enum. Only one is active at a time. Realtime has two provider modes: server-side OpenAI and client-side OpenAI (WebRTC).
 - **Gemini Tutor:** Set `GEMINI_API_KEY` to enable the tutor LLM to use `gemini-3-flash-preview` (default) for tool-argument generation.
 - **API:**
   - `WS /ws/session`: Main real-time loop.

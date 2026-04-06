@@ -27,10 +27,10 @@ The system has **two tutor brains** that share the same toolset but use differen
 │  REGULAR TUTOR    │            │                        │  REALTIME TUTOR   │
 │     BRAIN         │      EITHER/OR                      │      BRAIN        │
 ├───────────────────┤   (mutually exclusive)              ├───────────────────┤
-│ • Gemini LLM      │            │                        │ • OpenAI Realtime │
-│ • Ladder logic    │            │                        │ • Native voice    │
-│ • TTS for voice   │            │                        │ • Server VAD      │
-│ • Async tasks     │            │                        │ • Bidirectional   │
+│ • Gemini LLM      │            │                        │ Two Providers:    │
+│ • Ladder logic    │            │                        │ • OpenAI (server) │
+│ • TTS for voice   │            │                        │ • OpenAI (WebRTC) │
+│ • Async tasks     │            │                        │                   │
 └───────────────────┘            │                        └───────────────────┘
                                  │
                     ┌────────────┴────────────┐
@@ -59,8 +59,9 @@ graph TD
         LLM -->|Tool Call| Tutor
         Tutor -->|TTS Request| TTS[OpenAI TTS]
 
-        BrainSwitch -->|REALTIME| Realtime[RealtimeTutoringManager]
-        Realtime <-->|Bidirectional| RealtimeAPI[OpenAI Realtime API]
+        BrainSwitch -->|REALTIME| Realtime[RealtimeProvider]
+        Realtime <-->|Server-side| RealtimeAPI[OpenAI/Gemini API]
+        Client <-->|Client-side WebRTC| OpenAIAgents[OpenAI Agents SDK]
 
         Session -->|Struggle Audio| Azure[Azure Pronunciation]
         Azure -->|Phoneme Insights| Tutor
@@ -104,7 +105,11 @@ graph TD
     *   `app/transcription.py`: Defines the `SessionState` data model, tracking which word is current, attempt counts, and error types.
     *   `app/tutor_controller.py`: Rule-based sequencing and session memory (deterministic escalation ladder + active coaching episode tracking for multi-step hints).
     *   `app/tutor.py`: The Regular Tutor brain orchestrator. Uses Gemini (when `GEMINI_API_KEY` is set) to generate arguments for a **server-forced** pedagogical tool, with OpenAI tool-calling fallback. Hydrates tutor actions with server-side TTS audio sequences for client playback + karaoke highlighting.
-    *   `app/realtime_tutor.py`: The Realtime Tutor brain. Manages OpenAI Realtime API WebSocket sessions for low-latency, conversational tutoring with native voice. Includes audio resampling (16kHz→24kHz).
+    *   `app/realtime/`: The Realtime Tutor brain providers.
+        *   `base.py`: Abstract `RealtimeTutorProvider` and `TutoringContext`.
+        *   `openai_provider.py`: Server-side OpenAI Realtime API via WebSocket.
+        *   `factory.py`: Provider factory.
+    *   `app/realtime_routes.py`: REST endpoints for client-side WebRTC sessions (ephemeral secrets).
     *   `app/azure_pronunciation.py`: Azure Speech Services integration for phoneme-level pronunciation assessment. Provides targeted feedback based on which specific sounds the child struggles with.
     *   `app/phoneme_tracker.py`: Session-level phoneme history tracking. Identifies patterns in pronunciation struggles across the session.
     *   `app/audio.py`: Server-side Text-to-Speech (TTS). Generates short audio clips (base64) so the client can play tutor voice without exposing API keys.
@@ -157,14 +162,23 @@ The system uses a **Hybrid Architecture** combining static rules for detection, 
 
 ### D. Realtime Tutor Brain (Experimental)
 
-When `ENABLE_REALTIME_TUTORING=true` and a child struggles (2+ attempts), the system can switch to the Realtime brain for more conversational tutoring:
+When `ENABLE_REALTIME_TUTORING=true` and a child struggles (2+ attempts), the system can switch to the Realtime brain for more conversational tutoring.
 
+**Two Provider Modes:**
+
+| Mode | Config | How it Works |
+|------|--------|--------------|
+| Server-side OpenAI | `REALTIME_CLIENT_SIDE=false` | Server manages WebSocket to OpenAI, audio routed through server |
+| Client-side OpenAI | `REALTIME_CLIENT_SIDE=true` | Frontend connects directly via WebRTC (lowest latency) |
+
+**Common Flow:**
 1.  **Mode Switch:**
     *   `tutor_brain_mode` is set to `REALTIME`
     *   Any in-flight regular brain tasks are cancelled
-    *   Audio is routed to the Realtime API instead of local ASR
+    *   Audio routing depends on provider mode
 2.  **Session Lifecycle:**
-    *   WebSocket connection to OpenAI Realtime API
+    *   Server-side: WebSocket from server to provider
+    *   Client-side: WebRTC from browser directly to OpenAI
     *   Server VAD (Voice Activity Detection) for turn-taking
     *   Bidirectional audio streaming (child speaks, tutor responds with voice)
 3.  **Tool Calling:**
@@ -224,6 +238,6 @@ Standardized payload sent to the client.
     *   Optional: `GEMINI_API_KEY` (Tutor LLM argument generation).
     *   Optional models: `OPENAI_TUTOR_MODEL` (OpenAI fallback) and `GEMINI_TUTOR_MODEL` (Gemini). Back-compat: `TUTOR_MODEL` still works as an OpenAI tutor model unless it starts with `gemini-`.
     *   **Azure (optional):** `AZURE_SPEECH_KEY`, `AZURE_SPEECH_REGION`, `AZURE_PRONUNCIATION_ENABLED`
-    *   **Realtime (experimental):** `ENABLE_REALTIME_TUTORING`, `REALTIME_MAX_DURATION_SECONDS`, `REALTIME_MAX_TURNS`
+    *   **Realtime (experimental):** `ENABLE_REALTIME_TUTORING`, `REALTIME_CLIENT_SIDE`, `REALTIME_MAX_DURATION_SECONDS`, `REALTIME_MAX_TURNS`
 *   **Model:** Uses `torchaudio` pipelines. Defaults to `WAV2VEC2_ASR_LARGE_LV60K_960H`.
 *   **Hardware:** optimized for CUDA if available, falls back to CPU.

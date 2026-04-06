@@ -2,6 +2,22 @@ import { useCallback, useRef, useState } from "react";
 
 const TARGET_SAMPLE_RATE = 16000;
 
+// Configurable noise gate threshold via environment variable
+// Lower = more sensitive (captures quieter speech but also more noise)
+// Range: 0.02-0.08 recommended, default 0.03
+const NOISE_GATE_THRESHOLD =
+  parseFloat(import.meta.env.VITE_NOISE_GATE_THRESHOLD as string) || 0.03;
+
+// Pre-onset buffering: Number of chunks to keep before threshold triggers
+// Each chunk is ~256ms at 4096 samples @ 16kHz, so 2 chunks ≈ 512ms
+// This captures word onsets (especially soft consonants like /h/, /w/, /m/)
+const PRE_ONSET_CHUNKS = 2;
+
+// Post-offset trailing: Continue sending audio for N chunks after level drops below threshold.
+// This captures word-final soft consonants (/t/, /p/, /k/) that decay quickly.
+// 2 chunks ≈ 512ms of trailing audio.
+const POST_OFFSET_CHUNKS = 2;
+
 function downsampleBuffer(buffer: Float32Array, sampleRate: number, targetRate: number) {
   if (targetRate === sampleRate) {
     return buffer;
@@ -72,6 +88,13 @@ export function useAudioStream({ onChunk, bypassNoiseGate = false }: UseAudioStr
   const bypassNoiseGateRef = useRef(bypassNoiseGate);
   bypassNoiseGateRef.current = bypassNoiseGate;
 
+  // Pre-onset audio buffering: circular buffer to capture word onsets
+  // before the noise gate triggers (soft consonants like /h/, /w/, /m/)
+  const preOnsetBufferRef = useRef<string[]>([]);
+  const lastLevelRef = useRef(0);
+  // Post-offset trailing counter: continue sending chunks after level drops
+  const postOffsetCounterRef = useRef(0);
+
   const [audioLevel, setAudioLevel] = useState(0);
   const [isMicActive, setIsMicActive] = useState(false);
 
@@ -84,6 +107,10 @@ export function useAudioStream({ onChunk, bypassNoiseGate = false }: UseAudioStr
     sourceRef.current = null;
     audioContextRef.current = null;
     streamRef.current = null;
+    // Clear pre-onset buffer and post-offset counter
+    preOnsetBufferRef.current = [];
+    lastLevelRef.current = 0;
+    postOffsetCounterRef.current = 0;
     setAudioLevel(0);
     setIsMicActive(false);
   }, []);
@@ -108,13 +135,45 @@ export function useAudioStream({ onChunk, bypassNoiseGate = false }: UseAudioStr
       const pcmBuffer = floatTo16BitPCM(downsampled);
       const base64 = arrayBufferToBase64(pcmBuffer);
 
+      // Pre-onset buffering: Always store in circular buffer
+      // This captures audio BEFORE the threshold triggers
+      preOnsetBufferRef.current.push(base64);
+      if (preOnsetBufferRef.current.length > PRE_ONSET_CHUNKS) {
+        preOnsetBufferRef.current.shift();
+      }
+
+      // Detect threshold crossing: silent -> active
+      const wasAboveThreshold = lastLevelRef.current > NOISE_GATE_THRESHOLD;
+      const isAboveThreshold = level > NOISE_GATE_THRESHOLD;
+
       // Noise gate: Only emit chunks if audio level is above threshold.
       // HOWEVER: When bypassNoiseGate is true (realtime mode), send ALL audio.
       // OpenAI's server_vad needs continuous audio to detect silence.
       // Without continuous audio, it never sees "silence" and speech_stopped never fires.
-      if (bypassNoiseGateRef.current || level > 0.05) {
+      if (bypassNoiseGateRef.current) {
+        // Bypass mode: send everything
         onChunk(base64);
+      } else if (!wasAboveThreshold && isAboveThreshold) {
+        // Crossing into active: send pre-onset buffer first (captures word onset)
+        // This helps capture soft consonants like /h/, /w/, /m/ that start quiet
+        for (const chunk of preOnsetBufferRef.current) {
+          onChunk(chunk);
+        }
+        preOnsetBufferRef.current = [];
+        onChunk(base64);
+        postOffsetCounterRef.current = POST_OFFSET_CHUNKS;
+      } else if (isAboveThreshold) {
+        // Already active: send current chunk
+        onChunk(base64);
+        postOffsetCounterRef.current = POST_OFFSET_CHUNKS;
+      } else if (postOffsetCounterRef.current > 0) {
+        // Post-offset trailing: continue sending for a few chunks after level drops
+        // to capture word-final soft consonants (/t/, /p/, /k/)
+        onChunk(base64);
+        postOffsetCounterRef.current -= 1;
       }
+
+      lastLevelRef.current = level;
     };
 
     source.connect(processor);

@@ -84,6 +84,7 @@ class GenerateIllustrationsRequest(BaseModel):
     """Request to generate illustrations for a story."""
     words_per_page: int = 50
     style: str = "children's book cartoon"
+    force_regenerate: bool = False
 
 
 class GenerateIllustrationsResponse(BaseModel):
@@ -96,7 +97,8 @@ class GenerateIllustrationsResponse(BaseModel):
 
 class AnimatePageRequest(BaseModel):
     """Request to animate a specific page."""
-    duration_seconds: int = 5
+    duration_seconds: int = 4
+    force_regenerate: bool = False
 
 
 class AnimatePageResponse(BaseModel):
@@ -281,24 +283,68 @@ async def generate_story_illustrations(
     total_pages = len(pages)
 
     async def generate_all_illustrations():
-        """Background task to generate all illustrations."""
-        generator = IllustrationGenerator()
-        for page_data in pages:
+        """Background task to generate all illustrations and chain video generation."""
+        from .animation_generator import AnimationGenerator
+        from .media_storage import (
+            save_animation,
+            get_illustration_path,
+            get_animation_path,
+        )
+
+        illustration_gen = IllustrationGenerator()
+        animation_gen = AnimationGenerator()
+        force = request.force_regenerate
+
+        async def chain_animation(page_num: int, img_bytes: bytes, text: str):
+            """Generate animation for a page (nested background task)."""
+            # Check if animation already exists (unless force regenerate)
+            if not force and get_animation_path(story_id, page_num):
+                logger.info(f"Animation already exists for {story_id} page {page_num}, skipping")
+                return
+
             try:
-                image_bytes = await generator.generate_illustration(
-                    page_text=page_data["text"],
+                video_bytes = await animation_gen.animate_illustration(
+                    image_source=img_bytes,  # Use bytes directly (F002 enhancement)
+                    page_text=text,
+                    duration_seconds=4,  # Veo 3.1 supports 4, 6, or 8 seconds
+                )
+                if video_bytes:
+                    save_animation(story_id, page_num, video_bytes)
+                    logger.info(f"Generated animation for {story_id} page {page_num}")
+            except Exception as e:
+                logger.error(f"Failed to generate animation for {story_id} page {page_num}: {e}")
+
+        for page_data in pages:
+            page_num = page_data["page_number"]
+            page_text = page_data["text"]
+
+            # Check if illustration already exists (unless force regenerate)
+            existing_path = get_illustration_path(story_id, page_num)
+            if not force and existing_path:
+                logger.info(f"Illustration already exists for {story_id} page {page_num}, skipping")
+                # Still chain animation generation if illustration exists but animation doesn't
+                # Read existing illustration bytes to pass to animation
+                with open(existing_path, "rb") as f:
+                    existing_bytes = f.read()
+                asyncio.create_task(chain_animation(page_num, existing_bytes, page_text))
+                continue
+
+            try:
+                # Generate illustration
+                image_bytes = await illustration_gen.generate_illustration(
+                    page_text=page_text,
                     story_title=story.title,
                     style=request.style,
                 )
                 if image_bytes:
-                    save_illustration(story_id, page_data["page_number"], image_bytes)
-                    logger.info(
-                        f"Generated illustration for {story_id} page {page_data['page_number']}"
-                    )
+                    save_illustration(story_id, page_num, image_bytes)
+                    logger.info(f"Generated illustration for {story_id} page {page_num}")
+
+                    # Chain: Start video generation with the illustration as first frame
+                    # This runs as a nested background task so we don't block other illustrations
+                    asyncio.create_task(chain_animation(page_num, image_bytes, page_text))
             except Exception as e:
-                logger.error(
-                    f"Failed to generate illustration for {story_id} page {page_data['page_number']}: {e}"
-                )
+                logger.error(f"Failed to generate illustration for {story_id} page {page_num}: {e}")
 
     # Start background task
     background_tasks.add_task(generate_all_illustrations)
@@ -368,13 +414,22 @@ async def animate_page(
     """
     from .story_pages import split_story_into_pages
     from .animation_generator import AnimationGenerator
-    from .media_storage import get_illustration_path, save_animation
+    from .media_storage import get_illustration_path, get_animation_path, save_animation
 
     # Get the story
     try:
         story = get_story(story_id)
     except KeyError:
         raise HTTPException(status_code=404, detail=f"Story '{story_id}' not found")
+
+    # Check if animation already exists (unless force regenerate)
+    if not request.force_regenerate and get_animation_path(story_id, page_number):
+        return AnimatePageResponse(
+            story_id=story_id,
+            page_number=page_number,
+            status="completed",
+            message="Animation already exists (use force_regenerate=true to regenerate)",
+        )
 
     # Verify illustration exists
     illustration_path = get_illustration_path(story_id, page_number)
@@ -396,7 +451,7 @@ async def animate_page(
         try:
             generator = AnimationGenerator()
             video_bytes = await generator.animate_illustration(
-                image_path=illustration_path,
+                image_source=illustration_path,
                 page_text=page_text,
                 duration_seconds=request.duration_seconds,
             )

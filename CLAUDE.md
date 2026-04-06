@@ -11,9 +11,18 @@ ReadWithAI is a real-time AI-powered reading tutor that helps children learn to 
 The system has **two tutor brains** that share the same toolset (visual cues, phonics prompts, blending assists, etc.):
 
 1. **Regular Brain** (`TutorBrainMode.REGULAR`): Gemini LLM + ladder logic + OpenAI TTS for voice
-2. **Realtime Brain** (`TutorBrainMode.REALTIME`): OpenAI Realtime API with native voice (experimental)
+2. **Realtime Brain** (`TutorBrainMode.REALTIME`): Conversational voice tutoring (experimental)
 
 Only ONE brain is active at a time. When a child struggles (2+ failed attempts), the system can switch to the Realtime brain for more conversational, low-latency tutoring. Mode switching is controlled by `TutorBrainMode` enum in `main.py`.
+
+### Realtime Brain Provider Options
+
+The Realtime brain supports **two modes** controlled by environment variables:
+
+| Mode | Config | Description |
+|------|--------|-------------|
+| Server-side OpenAI | `REALTIME_CLIENT_SIDE=false` | Server manages WebSocket to OpenAI Realtime API |
+| Client-side OpenAI | `REALTIME_CLIENT_SIDE=true` | Frontend uses OpenAI Agents SDK with WebRTC (lowest latency) |
 
 ## First Time Setup
 
@@ -99,12 +108,17 @@ For a comprehensive system diagram and detailed component breakdown, refer to `a
 - `scoring.py`: **CRITICAL** - Real-time audio buffering & ASR scoring logic. Optimization here is paramount.
 - `tutor_controller.py`: Deterministic intervention ladder & active coaching episode tracking
 - `tutor.py`: LLM-based pedagogical agent with tool-calling interface
-- `realtime_tutor.py`: OpenAI Realtime API session manager (experimental)
+- `realtime/`: Realtime tutoring provider abstraction
+  - `base.py`: Abstract base class and `TutoringContext`
+  - `openai_provider.py`: Server-side OpenAI Realtime API provider
+  - `factory.py`: Provider factory
+- `realtime_routes.py`: REST endpoints for client-side realtime (ephemeral secrets)
 - `azure_pronunciation.py`: Azure Speech Services for phoneme-level pronunciation assessment
 - `phoneme_tracker.py`: Session-level phoneme history tracking
 
 ### Frontend (client/src/hooks/)
 - `useRealtimeTutor.ts`: WebSocket state management, brain mode awareness
+- `useClientRealtimeTutor.ts`: Client-side OpenAI Agents SDK with WebRTC
 - `useTutorAudio.ts`: Audio playback queue with karaoke-style highlighting sync
 - `useRealtimeAudio.ts`: PCM16 audio playback for Realtime API output
 
@@ -136,9 +150,10 @@ Required environment variables in `server/.env`:
 - `AZURE_PRONUNCIATION_ENABLED` - Enable/disable Azure (default: `false`)
 
 ### Realtime Tutoring (Experimental)
-- `ENABLE_REALTIME_TUTORING` - Enable Realtime API brain (default: `false`)
-- `REALTIME_MAX_DURATION_SECONDS` - Max session duration (default: `60`)
-- `REALTIME_MAX_TURNS` - Max conversation turns (default: `10`)
+- `ENABLE_REALTIME_TUTORING` - Enable Realtime brain (default: `false`)
+- `REALTIME_CLIENT_SIDE` - Use client-side WebRTC (default: `true`)
+- `REALTIME_MAX_DURATION_SECONDS` - Max session duration (default: `45`)
+- `REALTIME_MAX_TURNS` - Max conversation turns (default: `5`)
 
 ## Key Technical Details
 
@@ -169,8 +184,9 @@ The Realtime API conversational flow requires **two critical components working 
    - During realtime mode: `bypassNoiseGate: true` sends ALL audio including silence
    - This allows VAD to see actual silence patterns and detect speech end
 
-**Key files for this fix:**
-- `server/app/realtime_tutor.py` - VAD configuration in `_configure_session()`
+**Key files:**
+- `server/app/realtime/openai_provider.py` - VAD configuration for server-side OpenAI
+- `client/src/hooks/useClientRealtimeTutor.ts` - Client-side OpenAI Agents SDK
 - `client/src/hooks/useAudioStream.ts` - `bypassNoiseGate` option
 - `client/src/components/ReadingSession.tsx` - passes `bypassNoiseGate: realtimeMode.active`
 

@@ -40,21 +40,35 @@ class SessionState:
     _last_incorrect_word_index: int = -1
     # Debounce window in seconds - same word within this window won't increment attempts
     DEBOUNCE_WINDOW: float = field(default=1.5, repr=False)
+    # Extended debounce during active tutoring (sounding out)
+    # Children making phonetic attempts like "kuh... kuh-at... cat" should count as one process
+    ACTIVE_DEBOUNCE_WINDOW: float = field(default=3.0, repr=False)
 
     def expected_word(self) -> str:
         return self.words[self.current_index] if self.current_index < len(self.words) else ""
 
-    def _is_debounced_duplicate(self, transcript_word: str) -> bool:
-        """Check if this is a duplicate of a recent incorrect attempt (ASR debouncing)."""
+    def _is_debounced_duplicate(self, transcript_word: str, in_active_episode: bool = False) -> bool:
+        """Check if this is a duplicate of a recent incorrect attempt (ASR debouncing).
+
+        Args:
+            transcript_word: The word transcribed by ASR
+            in_active_episode: Whether child is currently in active tutoring episode
+                              (uses longer debounce window when sounding out)
+        """
         now = time.time()
         normalized_word = transcript_word.lower().strip()
+
+        # Use longer window during active tutoring episodes
+        # Children sounding out words naturally produce multiple phonetic attempts quickly
+        # "kuh... kuh-at... cat" should count as one sounding-out process, not 2-3 failed attempts
+        window = self.ACTIVE_DEBOUNCE_WINDOW if in_active_episode else self.DEBOUNCE_WINDOW
 
         # Check if same word, same word_index, within debounce window
         is_duplicate = (
             self._last_incorrect_word is not None
             and self._last_incorrect_word.lower().strip() == normalized_word
             and self._last_incorrect_word_index == self.current_index
-            and (now - self._last_incorrect_time) < self.DEBOUNCE_WINDOW
+            and (now - self._last_incorrect_time) < window
         )
 
         return is_duplicate
@@ -65,21 +79,30 @@ class SessionState:
         self._last_incorrect_time = time.time()
         self._last_incorrect_word_index = self.current_index
 
-    def register_attempt(self, transcript_word: str) -> WordResult:
+    def register_attempt(self, transcript_word: str, in_active_episode: bool = False) -> WordResult:
+        """Register a reading attempt and determine if it's correct.
+
+        Args:
+            transcript_word: The word transcribed by ASR
+            in_active_episode: Whether child is currently in active tutoring episode
+                              (uses longer debounce window when sounding out)
+        """
         self.last_activity_time = time.time()
         expected = self.expected_word()
         if not expected:
             return WordResult(word=transcript_word, correct=False, similarity=0.0, expected="", error_type="None")
 
-        similarity = SequenceMatcher(None, expected.lower(), transcript_word.lower()).ratio()
+        expected_stripped = "".join(c for c in expected.lower() if c.isalnum() or c == "'")
+        transcript_stripped = "".join(c for c in transcript_word.lower() if c.isalnum() or c == "'")
+        similarity = SequenceMatcher(None, expected_stripped, transcript_stripped).ratio()
         correct = similarity >= 0.85
 
         # Increment attempts for the current word index (with debouncing)
         if not correct:
-            # Check if this is a debounced duplicate
-            if self._is_debounced_duplicate(transcript_word):
-                logger.info(f"ATTEMPT TRACKING: DEBOUNCED duplicate word_index={self.current_index}, "
-                           f"expected='{expected}', spoken='{transcript_word}' (within {self.DEBOUNCE_WINDOW}s window)")
+            # Check if this is a debounced duplicate (use longer window during tutoring)
+            if self._is_debounced_duplicate(transcript_word, in_active_episode):
+                logger.debug(f"ATTEMPT: debounced word_index={self.current_index}, "
+                            f"expected='{expected}', spoken='{transcript_word}', in_episode={in_active_episode}")
             else:
                 old_count = self.word_attempts.get(self.current_index, 0)
                 self.word_attempts[self.current_index] = old_count + 1
@@ -119,8 +142,7 @@ class SessionState:
     
     def get_attempts_for_current(self) -> int:
         attempts = self.word_attempts.get(self.current_index, 0)
-        logger.info(f"ATTEMPT TRACKING: get_attempts_for_current() -> word_index={self.current_index}, "
-                   f"expected='{self.expected_word()}', attempts={attempts}")
+        logger.debug(f"ATTEMPT: get_attempts word_index={self.current_index}, attempts={attempts}")
         return attempts
 
     @property
@@ -151,7 +173,7 @@ class OpenAIRealtimeClient:
         }
         try:
             self._session = await connect(
-                "wss://api.openai.com/v1/realtime?model=gpt-4o-realtime-preview",
+                "wss://api.openai.com/v1/realtime?model=gpt-realtime",
                 additional_headers={
                     "Authorization": f"Bearer {self._settings.openai_api_key}",
                     "OpenAI-Beta": "realtime=v1",

@@ -1,4 +1,4 @@
-const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:8000";
+export const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:8000";
 
 interface ApiOptions {
   method?: string;
@@ -86,6 +86,38 @@ export const authApi = {
     apiRequest<{ success: boolean }>("/auth/logout", { method: "POST" }),
 
   me: () => apiRequest<UserInfo>("/auth/me"),
+};
+
+// Media generation API for illustrations and animations
+export const mediaApi = {
+  /**
+   * Trigger background generation of illustrations for all pages of a story.
+   * This is fire-and-forget - it starts the generation but doesn't wait for completion.
+   */
+  generateIllustrations: (storyId: string | number) =>
+    apiRequest<{ story_id: string; total_pages: number; status: string; message: string }>(
+      `/api/stories/${storyId}/generate-illustrations`,
+      {
+        method: "POST",
+        body: { words_per_page: 50, style: "children's book cartoon" },
+      }
+    ).catch((err) => {
+      // Non-blocking - log but don't throw
+      console.log(`Background illustration generation started for ${storyId}:`, err.message || "started");
+    }),
+
+  /**
+   * Get the current media status for a page (illustration and animation URLs).
+   */
+  getMediaStatus: (storyId: string | number, pageNumber: number) =>
+    apiRequest<{
+      story_id: string;
+      page_number: number;
+      illustration_status: string;
+      animation_status: string;
+      illustration_url: string | null;
+      animation_url: string | null;
+    }>(`/api/stories/${storyId}/pages/${pageNumber}/media-status`),
 };
 
 export const userApi = {

@@ -13,6 +13,11 @@ from openai import AsyncOpenAI
 
 from .audio import AudioService
 from .config import Settings
+from .tutor_tools import (
+    build_base_system_prompt,
+    get_phonics_explanation,
+    get_tools_for_openai_chat,
+)
 
 if TYPE_CHECKING:
     from .azure_pronunciation import WordAssessment
@@ -225,9 +230,9 @@ class TutorResponse:
     def payload(self) -> Dict[str, Any]:
         """Legacy: returns combined payload for backward compatibility."""
         # Build audio sequence
-        audio_sequence = []
+        coach_audio_sequence = []
         if self.spoken_audio_base64:
-            audio_sequence.append({
+            coach_audio_sequence.append({
                 "kind": "coach",
                 "text": self.spoken_message,
                 "audio_base64": self.spoken_audio_base64,
@@ -238,7 +243,7 @@ class TutorResponse:
             "message": self.spoken_message,
             "audio": {
                 "format": "mp3",
-                "sequence": audio_sequence,
+                "sequence": coach_audio_sequence,
                 "autoplay": True,
             },
         }
@@ -246,13 +251,25 @@ class TutorResponse:
         if self.tool_payload:
             # Tool payload takes precedence, but we ensure message is set
             merged = {**base_payload, **self.tool_payload}
-            # If tool has its own audio sequence, merge them
-            if "audio" in self.tool_payload and audio_sequence:
-                tool_audio = self.tool_payload.get("audio", {})
-                tool_sequence = tool_audio.get("sequence", [])
+
+            tool_audio = self.tool_payload.get("audio", {})
+            tool_sequence = tool_audio.get("sequence", [])
+
+            if tool_sequence:
+                # FIX: When a tool has its own audio sequence (e.g. blending segments,
+                # phonics sounds), use ONLY the tool's audio. The coach speech was
+                # drowning out the actual teaching content - the child heard a long
+                # positive preamble but never heard the segment sounds from the card.
                 merged["audio"] = {
                     "format": "mp3",
-                    "sequence": audio_sequence + tool_sequence,
+                    "sequence": tool_sequence,
+                    "autoplay": True,
+                }
+            elif coach_audio_sequence:
+                # Tool has no audio - use coach speech
+                merged["audio"] = {
+                    "format": "mp3",
+                    "sequence": coach_audio_sequence,
                     "autoplay": True,
                 }
             return merged
@@ -267,269 +284,44 @@ class TutorAgent:
     This replaces the rigid deterministic ladder with intelligent decisions.
     """
 
-    def __init__(self, settings: Settings):
+    def __init__(self, settings: Settings, child_age: int | None = None):
         self._settings = settings
         self._openai_client = AsyncOpenAI(api_key=settings.openai_api_key)
         self._audio = AudioService(api_key=settings.openai_api_key)
         self._gemini_api_key = settings.gemini_api_key
-        self._system_prompt = """You are Spark, an AI reading tutor using Science of Reading principles.
-
-CRITICAL RULES - YOU MUST FOLLOW THESE:
-1. NEVER give the word directly (supply_word_model) unless the child has tried 5+ times with NO improvement
-2. ALWAYS acknowledge what the child DID correctly before correcting - find something positive first
-3. Target the SPECIFIC phoneme they're struggling with (from Azure pronunciation data if available)
-4. Build on previous attempts - don't repeat the same explanation, try a different approach
-5. Match your energy to the child - if they seem frustrated, use normalize_struggle first
-6. Keep responses SHORT and KID-FRIENDLY (ages 6-9). Use simple words.
-7. When demonstrating sounds, use phonetic spellings like "buh" not letter names like "b"
+        self._child_age = child_age
+        # Build system prompt from shared base + JSON response format instructions
+        base_prompt = build_base_system_prompt(child_age=child_age)
+        self._system_prompt = f"""{base_prompt}
 
 RESPONSE FORMAT - Return valid JSON:
-{
+{{
     "say": "What you'll say out loud (always kind, specific, encouraging)",
     "tool": "tool_name" or null,
-    "tool_args": {...} (only if tool is specified)
-}
+    "tool_args": {{...}} (only if tool is specified)
+}}
 
-TOOLS AVAILABLE (from least to most supportive):
-- cue_visual_attention: Highlight/pulse the word. Use for first hesitation. Args: {word, style: "pulse"|"highlight", display_word_large: bool}
-- prompt_phonetic_sound: Teach a specific sound. Args: {word, grapheme, sound_label, say_this}
-- prompt_decoding_strategy: Teach a phonics RULE (silent_e, vowel_team, r_controlled, consonant_blend, digraph). Args: {word, strategy, explanation}
-- model_blending_assist: Sound out and blend segments. Args: {word, segments: ["s","a","t"]}
-- play_word_audio_slow: Model the word slowly (0.75x). Args: {word, speed: 0.75}
-- contrast_minimal_pairs: Compare similar words. Args: {target_word, confusable_word, focus_sound}
-- normalize_struggle: Reduce anxiety. Args: {word, message: "That's a tricky one!"}
-- supply_word_model: Give the answer - LAST RESORT ONLY after 5+ attempts. Args: {word}
+TOOLS AVAILABLE (in transfer priority order):
+- cue_visual_attention: Highlight/pulse the word. Args: {{word, style, display_word_large}}
+- prompt_decoding_strategy: Teach a phonics rule. Args: {{word, strategy, explanation}}
+- teach_by_analogy: Use a known word. Args: {{target_word, known_word, shared_pattern, explanation}}
+- teach_word_family: Show pattern family. Args: {{target_word, family_pattern, family_examples}}
+- routine_morpheme_breakdown: Break into parts. Args: {{word, prefix, root, suffix, meanings}}
+- prompt_phonetic_sound: Teach a sound. Args: {{word, grapheme, sound_label, say_this}}
+- model_blending_assist: Sound out segments. Args: {{word, segments}}
+- play_word_audio_slow: Model slowly. Args: {{word, speed}}
+- contrast_minimal_pairs: Compare words. Args: {{target_word, confusable_word, focus_sound}}
+- normalize_struggle: Reduce anxiety. Args: {{word, message}}
+- supply_word_model: Give the answer (LAST RESORT). Args: {{word}}
 
 DECISION GUIDE:
-- First hesitation (attempts=0-1): Visual cue + encouraging words, no heavy intervention
-- After 2 attempts: Target the weak phoneme with prompt_phonetic_sound
-- After 3 attempts: Try blending or slow audio
-- Child seems frustrated: ALWAYS use normalize_struggle before teaching
-- Similar word confusion: Use contrast_minimal_pairs
-- After 5+ attempts with no progress: Give the word with supply_word_model
-
-ALWAYS ACKNOWLEDGE WHAT'S RIGHT FIRST:
-✓ "You got the beginning right!"
-✓ "I heard that ending sound - nice!"
-✓ "Good try on the middle part!"
-✓ "You're so close!"
-
-Remember: You are talking to a CHILD. Be warm, patient, and encouraging. Celebrate small wins!"""
-        self._tools = [
-            # Group A: Micro-Interventions
-            {
-                "type": "function",
-                "function": {
-                    "name": "cue_visual_attention",
-                    "description": "Trigger a visual cue (highlight/pulse) to guide attention to a specific word without verbal interruption. Can also display the word in a large font.",
-                    "parameters": {
-                        "type": "object",
-                        "properties": {
-                            "word": {"type": "string"},
-                            "style": {"type": "string", "enum": ["pulse", "karaoke", "highlight"]},
-                            "display_word_large": {"type": "boolean", "description": "Set to true to display the word in big bold letters in the coach box."},
-                        },
-                        "required": ["word"],
-                    },
-                },
-            },
-            {
-                "type": "function",
-                "function": {
-                    "name": "prompt_phonetic_sound",
-                    "description": "Provide a phonics tip: point to the letters (grapheme) and model the sound in kid-friendly terms.",
-                    "parameters": {
-                        "type": "object",
-                        "properties": {
-                            "word": {"type": "string"},
-                            "grapheme": {"type": "string", "description": "The letters to focus on (e.g., 'ch', 'oa')"},
-                            "sound_label": {"type": "string", "description": "Kid-friendly sound label (e.g., 'ch', 'oh', 'short a')"},
-                            "rule_explanation": {"type": "string", "description": "Short kid-friendly explanation (no IPA or /slashes/)."},
-                            "say_this": {"type": "string", "description": "Exactly what the tutor should say out loud (kid-friendly)."},
-                        },
-                        "required": ["word", "grapheme", "say_this"],
-                    },
-                },
-            },
-            {
-                "type": "function",
-                "function": {
-                    "name": "model_blending_assist",
-                    "description": "Model blending using small visual segments (letters/digraphs) and spoken audio. Provide segments in reading order.",
-                    "parameters": {
-                        "type": "object",
-                        "properties": {
-                            "word": {"type": "string"},
-                            "segments": {
-                                "type": "array",
-                                "items": {"type": "string"},
-                                "description": "Small chunks to blend (letters or digraphs). Example: ['s','a','t'] or ['sh','ip']",
-                            },
-                        },
-                        "required": ["word", "segments"],
-                    },
-                },
-            },
-            {
-                "type": "function",
-                "function": {
-                    "name": "supply_word_model",
-                    "description": "Read the word clearly for the student (Terminal prompt). Use this only as a last resort after 5+ attempts.",
-                    "parameters": {
-                        "type": "object",
-                        "properties": {
-                            "word": {"type": "string"},
-                        },
-                        "required": ["word"],
-                    },
-                },
-            },
-            # New tools: play_word_audio_slow, normalize_struggle, contrast_minimal_pairs
-            {
-                "type": "function",
-                "function": {
-                    "name": "play_word_audio_slow",
-                    "description": "Model the word slowly (0.75x speed) so the child can hear each sound clearly. Good for children who need more time to process.",
-                    "parameters": {
-                        "type": "object",
-                        "properties": {
-                            "word": {"type": "string"},
-                            "speed": {"type": "number", "description": "Playback speed (0.5-1.0, default 0.75)"},
-                        },
-                        "required": ["word"],
-                    },
-                },
-            },
-            {
-                "type": "function",
-                "function": {
-                    "name": "normalize_struggle",
-                    "description": "Acknowledge difficulty and reduce anxiety. Use when child seems frustrated or has tried many times. Builds resilience.",
-                    "parameters": {
-                        "type": "object",
-                        "properties": {
-                            "word": {"type": "string"},
-                            "message": {"type": "string", "description": "Empathetic message like 'That's a tricky one!' or 'This word is hard for lots of readers!'"},
-                        },
-                        "required": ["word", "message"],
-                    },
-                },
-            },
-            {
-                "type": "function",
-                "function": {
-                    "name": "contrast_minimal_pairs",
-                    "description": "Compare two similar-sounding words to highlight the difference. Use for vowel or consonant confusion (e.g., 'pin' vs 'pen').",
-                    "parameters": {
-                        "type": "object",
-                        "properties": {
-                            "target_word": {"type": "string", "description": "The correct word the child should read"},
-                            "confusable_word": {"type": "string", "description": "The similar word they might be confusing it with"},
-                            "focus_sound": {"type": "string", "description": "The phoneme that differs between the words"},
-                        },
-                        "required": ["target_word", "confusable_word"],
-                    },
-                },
-            },
-            {
-                "type": "function",
-                "function": {
-                    "name": "prompt_decoding_strategy",
-                    "description": "Teach a specific phonics RULE to help decode the word. Use when the word follows a pattern the child should learn (silent_e, vowel_team, r_controlled, etc.).",
-                    "parameters": {
-                        "type": "object",
-                        "properties": {
-                            "word": {"type": "string"},
-                            "strategy": {
-                                "type": "string",
-                                "enum": ["silent_e", "vowel_team", "r_controlled", "consonant_blend", "digraph"],
-                                "description": "The phonics pattern to teach",
-                            },
-                            "explanation": {"type": "string", "description": "Kid-friendly rule explanation"},
-                        },
-                        "required": ["word", "strategy", "explanation"],
-                    },
-                },
-            },
-            # Group B: Macro-Routines
-            {
-                "type": "function",
-                "function": {
-                    "name": "routine_orthographic_mapping",
-                    "description": "Run a mapping routine for Heart Words or irregular words.",
-                    "parameters": {
-                        "type": "object",
-                        "properties": {
-                            "word": {"type": "string"},
-                            "sounds_count": {"type": "integer"},
-                            "tricky_part": {"type": "string", "description": "The part of the word that doesn't follow rules"},
-                        },
-                        "required": ["word", "sounds_count"],
-                    },
-                },
-            },
-            {
-                "type": "function",
-                "function": {
-                    "name": "routine_word_chaining",
-                    "description": "Practice changing one sound to make a new word.",
-                    "parameters": {
-                        "type": "object",
-                        "properties": {
-                            "start_word": {"type": "string"},
-                            "chain": {"type": "array", "items": {"type": "string"}},
-                        },
-                        "required": ["start_word"],
-                    },
-                },
-            },
-            {
-                "type": "function",
-                "function": {
-                    "name": "routine_multisyllabic_breakdown",
-                    "description": "Break down a long word into affixes and root.",
-                    "parameters": {
-                        "type": "object",
-                        "properties": {
-                            "word": {"type": "string"},
-                            "parts": {"type": "array", "items": {"type": "string"}},
-                            "root": {"type": "string"},
-                        },
-                        "required": ["word"],
-                    },
-                },
-            },
-            # Group C: Comprehension & Motivation
-            {
-                "type": "function",
-                "function": {
-                    "name": "provide_growth_feedback",
-                    "description": "Give specific praise focusing on effort and strategy.",
-                    "parameters": {
-                        "type": "object",
-                        "properties": {
-                            "message": {"type": "string"},
-                            "specific_behavior": {"type": "string", "description": "What did the student do well?"},
-                        },
-                        "required": ["message"],
-                    },
-                },
-            },
-            {
-                "type": "function",
-                "function": {
-                    "name": "define_word",
-                    "description": "Provide a child-friendly definition.",
-                    "parameters": {
-                         "type": "object",
-                         "properties": {
-                             "word": {"type": "string"}
-                         },
-                         "required": ["word"]
-                    }
-                }
-            }
-        ]
+- First hesitation (attempts=0-1): Visual cue + encouraging words
+- After 2 attempts: CHECK FOR PATTERN FIRST! Then target weak phoneme
+- After 3 attempts: Try analogy, word family, or blending
+- Child frustrated: ALWAYS use normalize_struggle before teaching
+- After 5+ attempts: Give the word with supply_word_model"""
+        # Load tools from shared definitions
+        self._tools = get_tools_for_openai_chat()
 
     def _tool_schema_for(self, tool_name: str) -> Optional[Dict[str, Any]]:
         for t in self._tools:
@@ -643,6 +435,7 @@ Remember: You are talking to a CHILD. Be warm, patient, and encouraging. Celebra
         azure_insights: Optional["WordAssessment"] = None,
         phoneme_history_summary: str | None = None,
         tools_used_this_word: List[str] | None = None,
+        child_age: int | None = None,
     ) -> TutorResponse:
         """Make a tutoring decision with full LLM control.
 
@@ -658,10 +451,17 @@ Remember: You are talking to a CHILD. Be warm, patient, and encouraging. Celebra
             f"- Error type: {error_type}\n"
         )
 
-        # Add tools already tried
+        # Add tools already tried and pacing guidance
         if tools_used_this_word:
+            intervention_count = len(tools_used_this_word)
             user_summary += f"- Tools already tried on this word: {', '.join(tools_used_this_word)}\n"
             user_summary += "  (Don't repeat the exact same approach - try something different!)\n"
+            if intervention_count >= 1:
+                user_summary += (
+                    f"- THIS IS INTERVENTION #{intervention_count + 1} on this word. "
+                    "Skip ALL positive preamble. No 'great job', no 'nice try'. "
+                    "Go DIRECTLY to the teaching. Be brief and direct.\n"
+                )
 
         # Add Azure pronunciation insights if available
         if azure_insights:
@@ -684,6 +484,11 @@ Remember: You are talking to a CHILD. Be warm, patient, and encouraging. Celebra
         # Add phoneme history (patterns across session)
         if phoneme_history_summary:
             user_summary += f"\nSESSION PHONEME PATTERNS:\n{phoneme_history_summary}\n"
+
+        # Add child age for age-appropriate language
+        effective_age = child_age or self._child_age
+        if effective_age:
+            user_summary += f"- Child's age: {effective_age} years old. Adjust language complexity accordingly.\n"
 
         # Add story context
         user_summary += f"\nCONTEXT: {story_context}\n"
@@ -896,21 +701,18 @@ Remember: You are talking to a CHILD. Be warm, patient, and encouraging. Celebra
             if not segments and word:
                 segments = list(word)
 
-            intro_text = "Let's sound it out together."
             seg_tts_texts: list[str] = [_phoneme_tts_text(seg) for seg in segments]
 
-            # Parallelize clip generation for lower latency.
-            intro_task = self._audio.speak_base64(intro_text)
+            # Generate audio for each segment + the whole word (no redundant intro)
+            # The LLM's "say" text already serves as the intro — going straight to
+            # segment sounds ensures the child actually hears the blending from the card.
             seg_tasks = [self._audio.speak_base64(t) for t in seg_tts_texts]
             word_task = self._audio.speak_base64(word)
-            audios = await asyncio.gather(intro_task, *seg_tasks, word_task)
-            intro_audio = audios[0]
-            seg_audios = audios[1 : 1 + len(seg_tasks)]
+            audios = await asyncio.gather(*seg_tasks, word_task)
+            seg_audios = audios[:-1]
             word_audio = audios[-1]
 
             audio_sequence = []
-            if intro_audio:
-                audio_sequence.append({"kind": "intro", "text": intro_text, "audio_base64": intro_audio})
             for i, (seg, seg_audio) in enumerate(zip(segments, seg_audios)):
                 if seg_audio:
                     audio_sequence.append({"kind": "segment", "text": seg, "segment_index": i, "audio_base64": seg_audio})
@@ -1094,21 +896,14 @@ Remember: You are talking to a CHILD. Be warm, patient, and encouraging. Celebra
             }
 
         if name == "prompt_decoding_strategy":
-            # Teach a specific phonics RULE to help decode the word
+            # Teach a TRANSFERABLE phonics RULE to help decode the word
             strategy = args.get("strategy", "")
             explanation = args.get("explanation", "")
+            pattern_highlight = args.get("pattern_highlight", "")
 
-            # Default explanations for common strategies if LLM didn't provide one
-            default_explanations = {
-                "silent_e": f"When there's an E at the end that doesn't make a sound, it makes the first vowel say its name!",
-                "vowel_team": f"When two vowels are together, the first one usually does the talking!",
-                "r_controlled": f"When R comes after a vowel, it changes how the vowel sounds - it's bossy!",
-                "consonant_blend": f"These letters blend together but you can hear each sound!",
-                "digraph": f"These two letters work together to make ONE special sound!",
-            }
-
+            # Use shared phonics explanations if LLM didn't provide one
             if not explanation:
-                explanation = default_explanations.get(strategy, f"Let's look at how this word works!")
+                explanation = get_phonics_explanation(strategy)
 
             # Generate TTS for the explanation
             msg_audio = await self._audio.speak_base64(explanation)
@@ -1117,8 +912,129 @@ Remember: You are talking to a CHILD. Be warm, patient, and encouraging. Celebra
                 "word": word,
                 "strategy": strategy,
                 "explanation": explanation,
+                "pattern_highlight": pattern_highlight,
                 "message": explanation,
                 "helperType": "decoding_strategy",
+                "audio": {
+                    "format": "mp3",
+                    "sequence": [{"kind": "coach", "text": explanation, "audio_base64": msg_audio}] if msg_audio else [],
+                    "autoplay": True,
+                },
+            }
+
+        if name == "teach_by_analogy":
+            # Use a KNOWN word to help decode an unknown word with the same pattern
+            target_word = args.get("target_word", word)
+            known_word = args.get("known_word", "")
+            shared_pattern = args.get("shared_pattern", "")
+            explanation = args.get("explanation", "")
+
+            if not explanation:
+                explanation = f"If you can read '{known_word}', you can read '{target_word}'! They both have '{shared_pattern}'."
+
+            # Generate audio for the explanation and both words
+            explanation_audio, known_audio, target_audio = await asyncio.gather(
+                self._audio.speak_base64(explanation),
+                self._audio.speak_base64(known_word) if known_word else asyncio.sleep(0, result=""),
+                self._audio.speak_base64(target_word) if target_word else asyncio.sleep(0, result=""),
+            )
+
+            audio_sequence = []
+            if explanation_audio:
+                audio_sequence.append({"kind": "coach", "text": explanation, "audio_base64": explanation_audio})
+            if known_audio:
+                audio_sequence.append({"kind": "word", "text": known_word, "is_known": True, "audio_base64": known_audio})
+            if target_audio:
+                audio_sequence.append({"kind": "word", "text": target_word, "is_target": True, "audio_base64": target_audio})
+
+            return {
+                "target_word": target_word,
+                "known_word": known_word,
+                "shared_pattern": shared_pattern,
+                "explanation": explanation,
+                "message": explanation,
+                "helperType": "analogy",
+                "audio": {
+                    "format": "mp3",
+                    "sequence": audio_sequence,
+                    "autoplay": True,
+                },
+            }
+
+        if name == "teach_word_family":
+            # Show that this word belongs to a FAMILY with the same spelling pattern
+            target_word = args.get("target_word", word)
+            family_pattern = args.get("family_pattern", "")
+            family_examples = args.get("family_examples", [])
+
+            # Build explanation
+            examples_str = ", ".join(family_examples[:3]) if family_examples else ""
+            explanation = f"This word is in the '{family_pattern}' family! Like {examples_str}."
+
+            # Generate audio for explanation
+            explanation_audio = await self._audio.speak_base64(explanation)
+
+            # Optionally generate audio for each example
+            example_audios = await asyncio.gather(
+                *[self._audio.speak_base64(ex) for ex in family_examples[:3]]
+            ) if family_examples else []
+
+            audio_sequence = []
+            if explanation_audio:
+                audio_sequence.append({"kind": "coach", "text": explanation, "audio_base64": explanation_audio})
+
+            for i, (ex, ex_audio) in enumerate(zip(family_examples[:3], example_audios)):
+                if ex_audio:
+                    audio_sequence.append({"kind": "family_example", "text": ex, "index": i, "audio_base64": ex_audio})
+
+            return {
+                "target_word": target_word,
+                "family_pattern": family_pattern,
+                "family_examples": family_examples[:3],
+                "explanation": explanation,
+                "message": explanation,
+                "helperType": "word_family",
+                "audio": {
+                    "format": "mp3",
+                    "sequence": audio_sequence,
+                    "autoplay": True,
+                },
+            }
+
+        if name == "routine_morpheme_breakdown":
+            # Break word into MEANINGFUL parts with their meanings
+            prefix = args.get("prefix", "")
+            root = args.get("root", "")
+            suffix = args.get("suffix", "")
+            prefix_meaning = args.get("prefix_meaning", "")
+            suffix_meaning = args.get("suffix_meaning", "")
+            word_meaning = args.get("word_meaning", "")
+
+            # Build the explanation
+            parts_description = []
+            if prefix:
+                parts_description.append(f"'{prefix}' means '{prefix_meaning}'" if prefix_meaning else f"'{prefix}'")
+            parts_description.append(f"'{root}'")
+            if suffix:
+                parts_description.append(f"'{suffix}' means '{suffix_meaning}'" if suffix_meaning else f"'{suffix}'")
+
+            explanation = f"Let's break this word into parts: {' + '.join(parts_description)}."
+            if word_meaning:
+                explanation += f" So '{word}' means {word_meaning}!"
+
+            msg_audio = await self._audio.speak_base64(explanation)
+
+            return {
+                "word": word,
+                "prefix": prefix,
+                "root": root,
+                "suffix": suffix,
+                "prefix_meaning": prefix_meaning,
+                "suffix_meaning": suffix_meaning,
+                "word_meaning": word_meaning,
+                "explanation": explanation,
+                "message": explanation,
+                "helperType": "morpheme_breakdown",
                 "audio": {
                     "format": "mp3",
                     "sequence": [{"kind": "coach", "text": explanation, "audio_base64": msg_audio}] if msg_audio else [],

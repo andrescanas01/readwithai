@@ -27,6 +27,8 @@ from time import time
 from typing import Any, Deque, Dict, List, Optional, Set, Tuple, TYPE_CHECKING
 from difflib import SequenceMatcher
 
+from .tutor_tools import TRANSFER_TOOL_NAMES
+
 if TYPE_CHECKING:
     from .azure_pronunciation import WordAssessment
 
@@ -243,6 +245,42 @@ def create_response_window_for_tool(
             expected_response_type="word_repeat",
             expected_targets=[expected_word],
             duration_seconds=10.0,
+        )
+
+    elif tool_name == "teach_by_analogy":
+        # After teaching by analogy, expect the target word
+        target = payload.get("target_word", expected_word)
+        known = payload.get("known_word", "")
+        return ResponseWindow(
+            tool_name=tool_name,
+            word_index=word_index,
+            expected_word=expected_word,
+            expected_response_type="word_repeat",
+            expected_targets=[target, known] if known else [target],
+            duration_seconds=10.0,
+        )
+
+    elif tool_name == "teach_word_family":
+        # After teaching word family, expect the target word
+        target = payload.get("target_word", expected_word)
+        return ResponseWindow(
+            tool_name=tool_name,
+            word_index=word_index,
+            expected_word=expected_word,
+            expected_response_type="word_repeat",
+            expected_targets=[target],
+            duration_seconds=10.0,
+        )
+
+    elif tool_name == "routine_morpheme_breakdown":
+        # After morpheme breakdown, expect the whole word
+        return ResponseWindow(
+            tool_name=tool_name,
+            word_index=word_index,
+            expected_word=expected_word,
+            expected_response_type="word_repeat",
+            expected_targets=[expected_word],
+            duration_seconds=12.0,  # Longer for complex words
         )
 
     # Visual-only tools and normalize_struggle don't expect a response
@@ -542,16 +580,25 @@ def should_exit_episode(
 
 
 # =============================================================================
-# Phase A: Intervention Ladder (existing)
+# Phase A: Intervention Ladder (enhanced with transfer priority)
 # =============================================================================
 
 
+# Updated ladder prioritizes transferable learning over sounding out
+# Based on Castles et al. (2018) "Ending the Reading Wars"
 LADDER: List[str] = [
-    "cue_visual_attention",
-    "prompt_phonetic_sound",
-    "model_blending_assist",
-    "supply_word_model",
+    "cue_visual_attention",        # Non-invasive attention cue
+    "prompt_decoding_strategy",    # Teach transferable phonics rule FIRST
+    "teach_by_analogy",            # Use known words to decode unknown
+    "teach_word_family",           # Show word belongs to a pattern family
+    "prompt_phonetic_sound",       # Target specific weak sound
+    "routine_morpheme_breakdown",  # For words with prefixes/suffixes
+    "model_blending_assist",       # Sound out segments
+    "supply_word_model",           # Last resort
 ]
+
+
+# TRANSFER_TOOL_NAMES imported from tutor_tools for smart selection
 
 
 @dataclass(frozen=True)
@@ -778,18 +825,91 @@ class ActiveIntervention:
 
 
 def _base_rung(*, attempts: int, error_type: str) -> int:
+    """Determine the base rung on the intervention ladder.
+
+    With the enhanced ladder that prioritizes transferable learning:
+    - Rung 0: cue_visual_attention (first hesitation)
+    - Rung 1: prompt_decoding_strategy (teach pattern)
+    - Rung 2: teach_by_analogy (use known words)
+    - Rung 3: teach_word_family
+    - Rung 4: prompt_phonetic_sound
+    - Rung 5: routine_morpheme_breakdown
+    - Rung 6: model_blending_assist
+    - Rung 7: supply_word_model (last resort)
+    """
     et = (error_type or "").strip().lower()
+
+    # Hesitation: just show the word, no heavy intervention
     if et == "hesitation" or "hesitation" in et:
         return 0
-    # We only trigger tutoring on struggle (attempts>=2) in the current server loop,
-    # but keep a sensible mapping for completeness.
+
+    # First attempt: visual cue only
     if attempts <= 1:
         return 0
+
+    # Second attempt: try pattern-based teaching
+    # This is where smart selection kicks in (rung 1 = prompt_decoding_strategy)
     if attempts == 2:
         return 1
+
+    # Third attempt: continue with pattern-based approaches
     if attempts == 3:
         return 2
-    return 3
+
+    # Fourth attempt: move to phoneme-level and blending
+    if attempts == 4:
+        return 4
+
+    # Fifth+ attempts: move towards giving the word
+    return 6
+
+
+def _get_smart_tool_suggestion(
+    word: str,
+    used_tools: Set[str],
+) -> Optional[str]:
+    """Get smart tool suggestion based on word characteristics.
+
+    Uses concept_tracker to analyze the word and suggest the best
+    transferable teaching approach.
+
+    Returns tool name or None if no specific suggestion.
+    """
+    try:
+        from .concept_tracker import get_teaching_suggestion
+        suggestion = get_teaching_suggestion(word)
+
+        # Check what patterns were detected
+        has_phonics_rule = "phonics_rule" in suggestion
+        has_analogy = "analogy" in suggestion
+        has_morphemes = "morphemes" in suggestion
+
+        logger.debug(
+            f"SMART_SELECTION: word='{word}', "
+            f"phonics_rule={has_phonics_rule}, analogy={has_analogy}, morphemes={has_morphemes}"
+        )
+
+        # Priority order based on what's available and not yet tried
+        if has_phonics_rule and "prompt_decoding_strategy" not in used_tools:
+            return "prompt_decoding_strategy"
+
+        if has_analogy and "teach_by_analogy" not in used_tools:
+            return "teach_by_analogy"
+
+        # Check if word belongs to a word family
+        word_concepts = suggestion.get("concepts", [])
+        has_word_family = any(ct == "word_family" for ct, _ in word_concepts)
+        if has_word_family and "teach_word_family" not in used_tools:
+            return "teach_word_family"
+
+        if has_morphemes and "routine_morpheme_breakdown" not in used_tools:
+            return "routine_morpheme_breakdown"
+
+        return None
+
+    except Exception as e:
+        logger.warning(f"Smart selection failed: {e}")
+        return None
 
 
 def choose_intervention(
@@ -800,33 +920,34 @@ def choose_intervention(
     attempts: int,
     error_type: str,
     azure_insights: Optional["WordAssessment"] = None,
+    concept_tracker: Optional[Any] = None,
 ) -> InterventionDecision:
-    """Choose the next intervention deterministically (teacher-like ladder).
+    """Choose the next intervention with smart selection.
 
-    The ladder escalates and avoids repeating the same tool for the same word index.
-    When Azure insights are available, they are used to target specific weak phonemes.
+    Enhanced ladder that prioritizes TRANSFERABLE learning:
+    1. First, try to find a teachable pattern (phonics rule, analogy, morpheme)
+    2. Fall back to phoneme-level instruction if no pattern applies
+    3. Use Azure insights to target specific weak sounds
+
+    Args:
+        memory: Session memory tracking tools used
+        word_index: Index of the current word
+        expected_word: The word the child is trying to read
+        attempts: Number of attempts on this word
+        error_type: Type of error (hesitation, mispronunciation, etc.)
+        azure_insights: Optional pronunciation assessment
+        concept_tracker: Optional ConceptTracker for mastery-aware selection
+
+    Returns:
+        InterventionDecision with chosen tool and context
     """
-
     start = _base_rung(attempts=attempts, error_type=error_type)
     used = memory.tools_used_set_for(word_index)
 
-    from logging import getLogger
-    logger = getLogger(__name__)
-    logger.info(f"INTERVENTION CHOICE: word_index={word_index}, expected='{expected_word}', "
-               f"attempts={attempts}, error_type={error_type}, base_rung={start}, used_tools={used}")
-
-    # Find the first unused rung at/after the base.
-    chosen = None
-    for rung in range(start, len(LADDER)):
-        if LADDER[rung] not in used:
-            chosen = LADDER[rung]
-            break
-    if chosen is None:
-        chosen = "supply_word_model"
-
-    logger.info(f"INTERVENTION CHOSEN: {chosen} (base_rung={start}, all_tools_used={chosen == 'supply_word_model' and start < len(LADDER)})")
-
-    reason = f"PhaseA_Ladder: attempts={attempts}, error_type={error_type}, base_rung={start}"
+    logger.info(
+        f"INTERVENTION CHOICE: word_index={word_index}, expected='{expected_word}', "
+        f"attempts={attempts}, error_type={error_type}, base_rung={start}, used_tools={used}"
+    )
 
     # Extract Azure insights for phoneme targeting
     phoneme_target: Optional[str] = None
@@ -837,7 +958,6 @@ def choose_intervention(
         if weakest:
             phoneme_target = weakest.phoneme
             phoneme_accuracy = weakest.accuracy_score
-            reason += f" | Azure: target '{phoneme_target}' ({phoneme_accuracy:.0f}%)"
             logger.info(
                 f"AZURE INSIGHTS: word='{expected_word}', "
                 f"overall_accuracy={azure_insights.accuracy_score:.0f}%, "
@@ -845,7 +965,49 @@ def choose_intervention(
                 f"weak_phonemes={[p.phoneme for p in azure_insights.weak_phonemes]}"
             )
 
-    # For the simplest/fastest cue, we can skip the LLM entirely.
+    chosen = None
+    reason = f"PhaseA_Ladder: attempts={attempts}, error_type={error_type}, base_rung={start}"
+
+    # SMART SELECTION: For 2+ attempts, try to find a transferable teaching approach first
+    if attempts >= 2 and start >= 1:
+        # Try smart selection based on word characteristics
+        smart_suggestion = _get_smart_tool_suggestion(expected_word, used)
+
+        if smart_suggestion and smart_suggestion not in used:
+            chosen = smart_suggestion
+            reason += f" | SMART_SELECTION: {smart_suggestion} (pattern-based)"
+            logger.info(f"SMART SELECTION chose: {chosen}")
+
+        # Also check concept tracker for mastery-aware suggestion
+        if not chosen and concept_tracker:
+            try:
+                tracker_suggestion = concept_tracker.suggest_intervention_type(expected_word)
+                if tracker_suggestion and tracker_suggestion not in used:
+                    chosen = tracker_suggestion
+                    reason += f" | CONCEPT_TRACKER: {tracker_suggestion}"
+                    logger.info(f"CONCEPT TRACKER suggested: {chosen}")
+            except Exception as e:
+                logger.warning(f"Concept tracker suggestion failed: {e}")
+
+    # Fall back to ladder-based selection if no smart choice
+    if not chosen:
+        for rung in range(start, len(LADDER)):
+            if LADDER[rung] not in used:
+                chosen = LADDER[rung]
+                break
+
+    if chosen is None:
+        chosen = "supply_word_model"
+
+    logger.info(
+        f"INTERVENTION CHOSEN: {chosen} "
+        f"(base_rung={start}, smart_selected={chosen in TRANSFER_TOOL_NAMES})"
+    )
+
+    if azure_insights and phoneme_target:
+        reason += f" | Azure: target '{phoneme_target}' ({phoneme_accuracy:.0f}%)"
+
+    # For the simplest/fastest cue, we can skip the LLM entirely
     if chosen == "cue_visual_attention":
         return InterventionDecision(
             tool_name=chosen,
@@ -859,10 +1021,53 @@ def choose_intervention(
             phoneme_accuracy=phoneme_accuracy,
         )
 
+    # For transfer tools, include pattern info in decision context
+    args: Optional[Dict[str, Any]] = None
+
+    if chosen in TRANSFER_TOOL_NAMES:
+        try:
+            from .concept_tracker import get_teaching_suggestion
+            suggestion = get_teaching_suggestion(expected_word)
+
+            if chosen == "prompt_decoding_strategy" and "phonics_rule" in suggestion:
+                rule_info = suggestion["phonics_rule"]
+                args = {
+                    "word": expected_word,
+                    "strategy": rule_info.get("strategy", ""),
+                    "explanation": rule_info.get("explanation", ""),
+                    "pattern_highlight": rule_info.get("pattern_highlight", ""),
+                }
+                reason += f" | Pattern: {rule_info.get('strategy', 'unknown')}"
+
+            elif chosen == "teach_by_analogy" and "analogy" in suggestion:
+                analogy_info = suggestion["analogy"]
+                args = {
+                    "target_word": expected_word,
+                    "known_word": analogy_info.get("known_word", ""),
+                    "shared_pattern": analogy_info.get("pattern", ""),
+                    "explanation": f"If you can read '{analogy_info.get('known_word', '')}', you can read '{expected_word}'!",
+                }
+                reason += f" | Analogy: {analogy_info.get('known_word', '')} -> {expected_word}"
+
+            elif chosen == "routine_morpheme_breakdown" and "morphemes" in suggestion:
+                morph_info = suggestion["morphemes"]
+                args = {
+                    "word": expected_word,
+                    "prefix": morph_info.get("prefix", ""),
+                    "root": morph_info.get("root", expected_word),
+                    "suffix": morph_info.get("suffix", ""),
+                    "prefix_meaning": morph_info.get("prefix_meaning", ""),
+                    "suffix_meaning": morph_info.get("suffix_meaning", ""),
+                }
+                reason += f" | Morphemes: {morph_info}"
+
+        except Exception as e:
+            logger.warning(f"Failed to get pattern info for {chosen}: {e}")
+
     return InterventionDecision(
         tool_name=chosen,
         reason=reason,
-        args=None,
+        args=args,
         phoneme_target=phoneme_target,
         phoneme_accuracy=phoneme_accuracy,
     )

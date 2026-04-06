@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
-import { userApi, StoryItem } from "../api/client";
+import { userApi, mediaApi, StoryItem } from "../api/client";
 import "./AuthPages.css";
 
 export function HomePage() {
@@ -54,6 +54,11 @@ export function HomePage() {
   };
 
   const handleReadStory = (storyId: number | string) => {
+    // Trigger background illustration generation (fire and forget)
+    // This starts generating illustrations for all pages while the user begins reading
+    mediaApi.generateIllustrations(storyId);
+
+    // Navigate to the reading session immediately (don't wait for illustrations)
     navigate(`/read/${storyId}`);
   };
 

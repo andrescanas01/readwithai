@@ -1,7 +1,9 @@
 :root {
   color-scheme: light;
-  font-family: "Poppins", "Varela Round", "Segoe UI", system-ui, sans-serif;
-  background: #ffffff;
+  font-family: "Fredoka", "Poppins", "Varela Round", "Segoe UI", system-ui, sans-serif;
+  background: #f0f7ff;
+  background-image: radial-gradient(#d1e9ff 2px, transparent 2px);
+  background-size: 40px 40px;
   color: #2D3748;
 }
 
@@ -19,38 +21,146 @@ html, body, #root, .app {
   height: 100vh;
   width: 100vw;
   position: relative;
+  background: transparent;
 }
 
-/* Top Section: Story Text */
+/* ============================================
+   PAPER SCRAP DECORATIONS
+   ============================================ */
+.paper-scrap {
+  position: fixed;
+  width: 60px;
+  height: 40px;
+  opacity: 0.35;
+  pointer-events: none;
+  z-index: 0;
+  border-radius: 3px;
+  box-shadow: 1px 2px 4px rgba(0,0,0,0.08);
+}
+.paper-scrap--1 {
+  top: 12px;
+  left: 18px;
+  background: #FEF3C7;
+  transform: rotate(-12deg);
+}
+.paper-scrap--2 {
+  top: 20px;
+  right: 30px;
+  background: #DBEAFE;
+  transform: rotate(8deg);
+}
+.paper-scrap--3 {
+  bottom: 90px;
+  left: 24px;
+  background: #FED7AA;
+  transform: rotate(15deg);
+}
+.paper-scrap--4 {
+  bottom: 100px;
+  right: 20px;
+  background: #D1FAE5;
+  transform: rotate(-6deg);
+}
+
+/* ============================================
+   TOP SECTION: Story Text (Notebook Paper)
+   ============================================ */
 .story-section {
-  flex: 3.5; /* Increased height to ~35% */
-  padding: 2rem 2rem; /* Reduced horizontal padding */
+  flex: 3.5;
+  padding: 1.5rem 2rem;
   overflow-y: auto;
   display: flex;
-  align-items: flex-start; /* Ensure top start alignment */
+  align-items: flex-start;
   justify-content: center;
-  background: #ffffff;
+  background: transparent;
   position: relative;
   z-index: 1;
 }
 
+/* Notebook Card — Lined paper flashcard */
+.notebook-card {
+  background-color: #fffef8;
+  border-radius: 4px;
+  box-shadow:
+    0 2px 12px rgba(0,0,0,0.08),
+    4px 4px 0 -1px #f5f0e8,
+    5px 5px 12px -2px rgba(0,0,0,0.06),
+    8px 8px 0 -2px #efe9df,
+    9px 9px 14px -3px rgba(0,0,0,0.04);
+  transform: rotate(-0.3deg);
+  /* Padding-top set so text baselines land ON ruled lines */
+  padding: 10px 2rem 2.5rem 80px;
+  max-width: 1400px;
+  width: 100%;
+  position: relative;
+  min-height: 120px;
+}
+
+/* Ruled lines overlay — drawn ON TOP of text for visibility */
+.notebook-card > .notebook-lines {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  background-image:
+    /* Red margin line */
+    linear-gradient(90deg, transparent 59px, rgba(200, 80, 80, 0.3) 59px, rgba(200, 80, 80, 0.3) 61px, transparent 61px),
+    /* Ruled blue lines — 2px every 48px */
+    linear-gradient(to bottom, transparent 0%, transparent calc(100% - 2px), #6fadce calc(100% - 2px), #6fadce 100%);
+  background-size: 100% 100%, 100% 48px;
+  background-repeat: repeat, repeat;
+  /* Align lines with text baselines */
+  background-position: 0 0, 0 0;
+  opacity: 0.5;
+}
+
+/* Stacked paper effect */
+.notebook-card::before,
+.notebook-card::after {
+  content: "";
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  right: -4px;
+  bottom: -4px;
+  background: #f9f5ef;
+  border-radius: 4px;
+  z-index: -1;
+}
+.notebook-card::before {
+  transform: rotate(0.5deg);
+  box-shadow: 2px 2px 8px rgba(0,0,0,0.06);
+}
+.notebook-card::after {
+  top: 8px;
+  left: 8px;
+  right: -8px;
+  bottom: -8px;
+  background: #f3eee5;
+  transform: rotate(-0.7deg);
+  box-shadow: 2px 2px 10px rgba(0,0,0,0.05);
+}
+
+/* Story text sits ON the ruled lines */
 .story-text {
-  font-size: 2rem; /* Slightly smaller to fit better */
-  line-height: 1.6;
-  max-width: 1400px; /* Increased width to utilize screen width */
+  font-size: 2rem;
+  line-height: 48px;
+  max-width: 100%;
   width: 100%;
   text-align: left;
   color: #2D3748;
   font-weight: 500;
-  margin: auto; /* Vertically center if space allows, otherwise scroll safely */
+  margin: 0;
+  padding: 0;
 }
 
+/* Green marker underline highlight */
 .story-text .highlight {
-  background-color: #FEF3C7; /* Soft yellow highlight */
-  color: #92400E;
-  border-radius: 8px;
-  padding: 0.1em 0.2em;
-  margin: 0 -0.1em;
+  background: linear-gradient(transparent 70%, rgba(16, 185, 129, 0.35) 70%);
+  color: #065F46;
+  border-radius: 2px;
+  padding: 0 0.15em;
+  margin: 0 -0.05em;
   box-decoration-break: clone;
 }
 
@@ -73,21 +183,77 @@ html, body, #root, .app {
   50% { transform: scale(1.04); }
 }
 
-/* Bottom Section: Coach's Corner */
+/* ============================================
+   BOTTOM SECTION: Coach's Corner (Whiteboard)
+   ============================================ */
 .coach-section {
-  flex: 6.5; /* Adjusted to ~65% */
-  background-color: #EFF6FF; /* Very soft friendly blue */
-  border-top-left-radius: 40px;
-  border-top-right-radius: 40px;
-  margin-top: -20px; /* Overlap slightly for a card look */
-  padding: 3rem 4rem 6rem; /* Extra padding at bottom for dock */
+  flex: 6.5;
+  /* Wooden frame border */
+  border: 14px solid;
+  border-image: linear-gradient(
+    180deg,
+    #A0714D 0%,
+    #6B4226 15%,
+    #8B6333 30%,
+    #A0714D 50%,
+    #8B6333 70%,
+    #6B4226 85%,
+    #5D3A1A 100%
+  ) 1;
+  background-color: #FAFAFA;
+  margin-top: 0;
+  padding: 2rem 3rem 6rem;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
   align-items: center;
-  box-shadow: 0 -10px 40px rgba(0,0,0,0.03);
+  box-shadow: inset 0 0 20px rgba(0,0,0,0.03);
   z-index: 2;
   position: relative;
+}
+
+/* Marker Tray at bottom of whiteboard */
+.marker-tray {
+  position: absolute;
+  bottom: 60px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  pointer-events: none;
+  z-index: 3;
+  opacity: 0.55;
+}
+
+.marker {
+  width: 10px;
+  border-radius: 2px 2px 4px 4px;
+  box-shadow: 1px 1px 3px rgba(0,0,0,0.15);
+}
+.marker--red {
+  height: 36px;
+  background: linear-gradient(180deg, #dc2626, #b91c1c);
+  transform: rotate(-3deg);
+}
+.marker--blue {
+  height: 34px;
+  background: linear-gradient(180deg, #2563eb, #1d4ed8);
+  transform: rotate(2deg);
+}
+.marker--green {
+  height: 32px;
+  background: linear-gradient(180deg, #16a34a, #15803d);
+  transform: rotate(-1deg);
+}
+.marker-eraser {
+  width: 32px;
+  height: 16px;
+  background: linear-gradient(180deg, #fef3c7, #fde68a);
+  border-radius: 3px;
+  border: 1px solid #e5d5a0;
+  box-shadow: 1px 1px 3px rgba(0,0,0,0.12);
+  margin-left: 8px;
 }
 
 .coach-header {
@@ -99,12 +265,13 @@ html, body, #root, .app {
 
 .coach-header h3 {
   font-size: 1.5rem;
-  color: #4299E1; /* Playful blue */
+  color: #5D3A1A;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.05em;
   margin: 0;
-  background: #EBF8FF;
+  font-family: "Fredoka", "Poppins", sans-serif;
+  background: rgba(93, 58, 26, 0.06);
   padding: 0.5rem 1.5rem;
   border-radius: 999px;
   display: inline-block;
@@ -158,7 +325,7 @@ html, body, #root, .app {
   }
 }
 
-/* Empty State with Mascot */
+/* Empty State with Mascot — Whiteboard Theme */
 .empty-state {
   display: flex;
   flex-direction: column;
@@ -176,8 +343,9 @@ html, body, #root, .app {
 
 .placeholder-text {
   font-size: 1.25rem;
-  color: #718096;
+  color: #5D3A1A;
   font-weight: 500;
+  font-family: "Fredoka", "Poppins", sans-serif;
 }
 
 @keyframes bounce {
@@ -196,16 +364,17 @@ html, body, #root, .app {
   padding-bottom: 2rem;
 }
 
+/* Helper cards — whiteboard marker feel */
 .helper-card {
-  background: #ffffff;
-  border-radius: 24px;
+  background: rgba(255, 255, 255, 0.85);
+  border-radius: 16px;
   padding: 1.5rem;
-  box-shadow: 0 8px 24px rgba(149, 157, 165, 0.1);
+  box-shadow: 0 4px 12px rgba(0,0,0,0.06);
   display: flex;
   gap: 1rem;
   align-items: flex-start;
   transition: transform 0.2s;
-  border: 3px solid transparent;
+  border: 2px solid rgba(93, 58, 26, 0.08);
 }
 
 .helper-card:hover {
@@ -213,8 +382,8 @@ html, body, #root, .app {
 }
 
 .card-icon {
-  background: #EBF4FF;
-  color: #4299E1;
+  background: rgba(93, 58, 26, 0.08);
+  color: #5D3A1A;
   width: 48px;
   height: 48px;
   border-radius: 50%;
@@ -229,7 +398,7 @@ html, body, #root, .app {
   line-height: 1.6;
 }
 
-/* Pedagogical Card Styles */
+/* Pedagogical Card Styles — marker-written feel */
 .pedagogical-card {
   width: 100%;
 }
@@ -238,17 +407,19 @@ html, body, #root, .app {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  color: #2B6CB0;
+  color: #5D3A1A;
   margin-bottom: 0.5rem;
   font-size: 1rem;
   text-transform: uppercase;
   letter-spacing: 0.05em;
+  font-family: "Fredoka", "Poppins", sans-serif;
+  text-shadow: 0 1px 0 rgba(0,0,0,0.04);
 }
 
 .phonics-visual, .blending-visual, .mapping-visual, .word-model {
-  background: #F7FAFC;
+  background: rgba(250, 250, 250, 0.7);
   padding: 1rem;
-  border-radius: 16px;
+  border-radius: 12px;
   margin-top: 0.75rem;
   font-size: 1.5rem;
   font-weight: 600;
@@ -257,6 +428,7 @@ html, body, #root, .app {
   flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
+  border: 1px dashed rgba(93, 58, 26, 0.12);
 }
 
 /* Kid-friendly blending UI (Elkonin-style) */
@@ -324,9 +496,9 @@ html, body, #root, .app {
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  background: #EBF8FF;
-  color: #2B6CB0;
-  border: 2px solid rgba(66, 153, 225, 0.35);
+  background: rgba(93, 58, 26, 0.06);
+  color: #5D3A1A;
+  border: 2px solid rgba(93, 58, 26, 0.15);
   padding: 0.5rem 0.9rem;
   border-radius: 999px;
   font-weight: 700;
@@ -334,7 +506,7 @@ html, body, #root, .app {
 }
 
 .tutor-audio-replay:hover {
-  background: #D6F2FF;
+  background: rgba(93, 58, 26, 0.12);
 }
 
 .syllable {
@@ -355,19 +527,22 @@ html, body, #root, .app {
   display: flex;
   justify-content: center;
   padding: 1.5rem;
-  background: #FFF9C4; /* Softer yellow */
-  border-radius: 20px;
-  border: 3px dashed #F6E05E; /* Friendly golden border */
+  background: rgba(255, 249, 196, 0.6);
+  border-radius: 16px;
+  border: 3px dashed #F6E05E;
   box-shadow: 0 4px 6px rgba(0,0,0,0.05);
 }
 .large-word {
   font-size: 4rem;
   font-weight: 800;
-  color: #744210;
+  color: #5D3A1A;
   letter-spacing: 0.02em;
+  font-family: "Fredoka", "Poppins", sans-serif;
 }
 
-/* Controls Dock - Kid Friendly & Retractable */
+/* ============================================
+   CONTROLS DOCK — with wooden accent
+   ============================================ */
 .controls-dock {
   position: absolute;
   bottom: 2rem;
@@ -379,20 +554,23 @@ html, body, #root, .app {
   padding: 0.75rem;
   padding-left: 1.5rem;
   border-radius: 999px;
-  box-shadow: 0 10px 30px rgba(0,0,0,0.1), 0 4px 6px rgba(0,0,0,0.05);
+  box-shadow:
+    0 10px 30px rgba(0,0,0,0.1),
+    0 4px 6px rgba(0,0,0,0.05),
+    inset 0 -2px 0 rgba(93, 58, 26, 0.12);
   z-index: 100;
   backdrop-filter: blur(10px);
-  border: 1px solid rgba(255,255,255,0.5);
+  border: 2px solid rgba(160, 113, 77, 0.2);
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   overflow: hidden;
-  max-width: 600px; /* Adjust based on content */
+  max-width: 600px;
 }
 
 /* Collapsed State */
 .controls-dock.collapsed {
-  max-width: 60px; /* Shrink to circle/small pill */
+  max-width: 60px;
   padding: 0.75rem;
-  padding-left: 0.75rem; /* Equal padding for circle feel */
+  padding-left: 0.75rem;
   justify-content: center;
   gap: 0;
   background: rgba(255, 255, 255, 0.8);
@@ -410,7 +588,7 @@ html, body, #root, .app {
   align-items: center;
   justify-content: center;
   transition: color 0.2s;
-  margin-right: -0.5rem; /* Pull slightly closer */
+  margin-right: -0.5rem;
 }
 .dock-toggle-btn:hover {
   color: #4A5568;
@@ -423,11 +601,10 @@ html, body, #root, .app {
   height: 100%;
 }
 .dock-toggle-btn.collapsed .dot {
-  width: 16px; /* Larger dot when collapsed */
+  width: 16px;
   height: 16px;
   box-shadow: 0 0 0 4px rgba(255,255,255,0.5);
 }
-
 
 /* Status Indicator */
 .status-indicator {
@@ -449,8 +626,8 @@ html, body, #root, .app {
   box-shadow: 0 0 0 2px rgba(203, 213, 224, 0.4);
   transition: all 0.3s;
 }
-.status-indicator .dot.online, .dock-toggle-btn .dot.online { 
-  background-color: #48BB78; 
+.status-indicator .dot.online, .dock-toggle-btn .dot.online {
+  background-color: #48BB78;
   box-shadow: 0 0 0 2px rgba(72, 187, 120, 0.2);
 }
 .status-indicator .dot.offline, .dock-toggle-btn .dot.offline {
@@ -507,8 +684,8 @@ html, body, #root, .app {
   color: #4A5568;
   cursor: pointer;
   outline: none;
-  appearance: none; /* Hide default arrow if possible or style it */
-  padding-right: 1.5rem; /* Space for custom arrow if added, but default is ok for now */
+  appearance: none;
+  padding-right: 1.5rem;
 }
 
 /* Action Button */
@@ -528,7 +705,7 @@ html, body, #root, .app {
 }
 
 .action-button.start {
-  background-color: #4299E1; /* Nice Blue */
+  background-color: #4299E1;
   color: white;
 }
 .action-button.start:hover {
@@ -538,7 +715,7 @@ html, body, #root, .app {
 }
 
 .action-button.stop {
-  background-color: #F56565; /* Red */
+  background-color: #F56565;
   color: white;
 }
 .action-button.stop:hover {
@@ -547,20 +724,59 @@ html, body, #root, .app {
   box-shadow: 0 6px 12px rgba(245, 101, 101, 0.3);
 }
 
-/* Mini Audio Meter */
-.mini-audio-meter {
-  width: 6px;
-  height: 32px;
+/* Enhanced Audio Meter with threshold indicator */
+.audio-feedback {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.audio-meter {
+  width: 20px;
+  height: 40px;
   background: #EDF2F7;
-  border-radius: 3px;
+  border-radius: 6px;
   overflow: hidden;
   display: flex;
   align-items: flex-end;
+  position: relative;
 }
-.mini-audio-meter .bar {
+
+.audio-meter .threshold-line {
+  position: absolute;
+  bottom: 17%;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: #A0AEC0;
+  z-index: 1;
+}
+
+.audio-meter .bar {
   width: 100%;
-  background: #48BB78;
   transition: height 0.05s ease-out;
+  border-radius: 0 0 4px 4px;
+}
+
+.audio-meter .bar.good {
+  background: linear-gradient(to top, #38A169, #48BB78);
+}
+
+.audio-meter .bar.low {
+  background: linear-gradient(to top, #DD6B20, #ED8936);
+}
+
+.volume-hint {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: #DD6B20;
+  white-space: nowrap;
+  animation: fadeInOut 2s ease-in-out infinite;
+}
+
+@keyframes fadeInOut {
+  0%, 100% { opacity: 0.7; }
+  50% { opacity: 1; }
 }
 
 /* Attempts Dock (Floating feedback) */
@@ -593,20 +809,48 @@ html, body, #root, .app {
   color: #C53030;
 }
 
-/* Responsive */
+/* ============================================
+   RESPONSIVE
+   ============================================ */
 @media (max-width: 768px) {
-  .story-section {
-    padding: 1.5rem;
-    flex: 4; /* More space for text on mobile */
+  .paper-scrap {
+    width: 40px;
+    height: 28px;
+    opacity: 0.2;
   }
+
+  .story-section {
+    padding: 1rem;
+    flex: 4;
+  }
+
+  .notebook-card {
+    transform: none;
+    padding: 8px 1rem 1rem 50px;
+  }
+
+  .notebook-card > .notebook-lines {
+    background-size: 100% 100%, 100% 36px;
+    background-image:
+      linear-gradient(90deg, transparent 39px, rgba(200, 80, 80, 0.3) 39px, rgba(200, 80, 80, 0.3) 41px, transparent 41px),
+      linear-gradient(to bottom, transparent 0%, transparent calc(100% - 2px), #6fadce calc(100% - 2px), #6fadce 100%);
+  }
+
   .story-text {
     font-size: 1.5rem;
+    line-height: 36px;
   }
+
   .coach-section {
     flex: 6;
-    padding: 2rem 1.5rem 8rem;
-    border-radius: 30px 30px 0 0;
+    padding: 1.5rem 1.5rem 8rem;
+    border-width: 8px;
   }
+
+  .marker-tray {
+    display: none;
+  }
+
   .controls-dock {
     width: calc(100% - 2rem);
     bottom: 1rem;
@@ -616,9 +860,200 @@ html, body, #root, .app {
     padding: 0.75rem;
   }
   .action-button span {
-    display: none; /* Icon only on small screens if needed */
+    display: none;
   }
   .action-button {
     padding: 0.75rem;
+  }
+}
+
+/* =================================
+   Story Completion Media Display
+   ================================= */
+
+/* Congratulations Popup - fixed position toast */
+.congrats-popup {
+  position: fixed;
+  top: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);
+  color: white;
+  padding: 1rem 2rem;
+  border-radius: 50px;
+  font-weight: 700;
+  font-size: 1.25rem;
+  box-shadow: 0 4px 20px rgba(34, 197, 94, 0.4);
+  z-index: 1000;
+  animation: popIn 0.3s ease-out, fadeOut 0.3s ease-in 2.7s forwards;
+}
+
+@keyframes popIn {
+  from { transform: translateX(-50%) scale(0.8); opacity: 0; }
+  to { transform: translateX(-50%) scale(1); opacity: 1; }
+}
+
+@keyframes fadeOut {
+  to { opacity: 0; }
+}
+
+/* Media Display - fills Coach's Corner exactly */
+.media-display {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  width: 100%;
+  padding: 1rem;
+  box-sizing: border-box;
+}
+
+.media-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  color: #64748b;
+  font-size: 1.1rem;
+}
+
+.loading-spinner {
+  width: 48px;
+  height: 48px;
+  border: 4px solid #e2e8f0;
+  border-top-color: #4299e1;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ===========================================
+   IMMERSIVE VIDEO ANIMATION STYLES
+   =========================================== */
+
+.immersive-video-container {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  max-height: 480px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: transparent;
+  box-sizing: border-box;
+  margin: 0 auto;
+}
+
+.immersive-video {
+  width: 100%;
+  height: 100%;
+  max-width: 900px;
+  object-fit: contain;
+  outline: none;
+  border: none;
+  cursor: pointer;
+  border-radius: 12px;
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent 0%,
+    rgba(0, 0, 0, 0.4) 2%,
+    rgba(0, 0, 0, 0.8) 5%,
+    black 10%,
+    black 90%,
+    rgba(0, 0, 0, 0.8) 95%,
+    rgba(0, 0, 0, 0.4) 98%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to right,
+    transparent 0%,
+    rgba(0, 0, 0, 0.4) 2%,
+    rgba(0, 0, 0, 0.8) 5%,
+    black 10%,
+    black 90%,
+    rgba(0, 0, 0, 0.8) 95%,
+    rgba(0, 0, 0, 0.4) 98%,
+    transparent 100%
+  );
+}
+
+.video-edge-blend {
+  display: none;
+}
+
+.immersive-play-btn {
+  display: none;
+}
+
+.video-control-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: none;
+  background: #4299e1;
+  color: white;
+  cursor: pointer;
+  transition: background 0.2s ease, transform 0.1s ease;
+}
+
+.video-control-btn:hover {
+  background: #3182ce;
+  transform: scale(1.05);
+}
+
+.video-control-btn:active {
+  transform: scale(0.95);
+}
+
+.media-fallback {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.25rem;
+  color: #22c55e;
+  font-weight: 600;
+}
+
+.debug-complete-btn {
+  background: #fbbf24;
+  border: none;
+  border-radius: 8px;
+  padding: 0.5rem 0.75rem;
+  cursor: pointer;
+  font-size: 1.1rem;
+  transition: background 0.2s, transform 0.1s;
+}
+
+.debug-complete-btn:hover {
+  background: #f59e0b;
+  transform: scale(1.05);
+}
+
+/* Mobile adjustments for completion screen */
+@media (max-width: 768px) {
+  .congrats-popup {
+    font-size: 1rem;
+    padding: 0.75rem 1.5rem;
+  }
+
+  .illustration-container,
+  .video-container {
+    width: 90%;
+  }
+
+  .play-video-btn {
+    width: 56px;
+    height: 56px;
+    bottom: 1rem;
+    right: 1rem;
   }
 }
