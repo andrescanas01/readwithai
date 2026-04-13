@@ -18,6 +18,8 @@ Requires-Dist: numpy>=2.2.6
 Requires-Dist: bcrypt>=5.0.0
 Requires-Dist: google-generativeai>=0.8.6
 Requires-Dist: google-genai>=1.0.0
+Requires-Dist: graphiti-core>=0.5.0
+Requires-Dist: neo4j>=5.0.0
 Provides-Extra: dev
 Requires-Dist: pytest>=8.0.0; extra == "dev"
 Requires-Dist: ruff>=0.5.0; extra == "dev"

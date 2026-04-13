@@ -18,18 +18,19 @@ This document lists what's **still left to implement** for the tutoring system b
 - Integration with tutor controller and LLM prompts
 - `phoneme_tracker.py` - Session-level phoneme history
 
-#### Phase C - Realtime Tutor (Partial) 🔶
-- `realtime_tutor.py` - OpenAI Realtime API session manager
+#### Phase C - Realtime Tutor ✅ COMPLETE
+- `realtime/` directory with provider abstraction
+- Three provider modes:
+  - Server-side OpenAI (`openai_provider.py`)
+  - Server-side Gemini ADK (`gemini_provider.py`)
+  - Client-side OpenAI Agents SDK (`useClientRealtimeTutor.ts`)
 - Dual brain architecture (`TutorBrainMode` enum)
 - Brain mode switching (REGULAR ↔ REALTIME)
 - Audio resampling (16kHz → 24kHz for Realtime API)
 - Tool calling support in realtime sessions
 - Session lifecycle (start, end, timeout)
-
-**Known Issues:**
-- Audio output not working correctly (see `server/REALTIME_TUTOR_DEBUG_NOTES.md`)
-- Need to verify `response.audio.delta` events are handled
-- VAD may be interrupting model responses too early
+- VAD configured with `silence_duration_ms: 1200` for children
+- Transcript filtering and cooldown to prevent rapid-fire responses
 
 ---
 
@@ -102,42 +103,20 @@ This makes it obvious why the system advanced (or didn’t).
 
 ---
 
-### Phase C — Realtime Tutor Session (remaining)
+### Phase C — Realtime Tutor Session ✅ COMPLETE
 
 Goal: A **voice-native, low-latency, cancellable** tutor session that feels like a live teacher.
 
-Constraint from earlier discussion: **only start the tutor session on struggle/hesitation** (no constant streaming tutor).
-
-#### 1) Define the realtime provider + session lifecycle ✅ DONE
-- Using **OpenAI Realtime API** with server VAD
-- Session lifecycle implemented in `realtime_tutor.py`:
-  - Start on struggle (2+ failed attempts)
-  - Short-lived per coaching episode
-  - Cancel/close on success, timeout, or max turns
-
-#### 2) Function/tool calling in realtime (server authoritative) ✅ DONE
-- Realtime model can call tutoring tools
-- Tool calls forwarded to frontend via WebSocket
-- Server maintains control via `TutorBrainMode` guards
-
-#### 3) Streaming audio output + barge‑in 🔶 PARTIAL
-- Audio chunks sent via `realtime_audio` WebSocket messages
-- Client playback implemented in `useRealtimeAudio.ts`
-- **ISSUE**: Audio output not working correctly
-  - See `server/REALTIME_TUTOR_DEBUG_NOTES.md` for debug notes
-  - Need to verify `response.audio.delta` event handling
-  - VAD may be interrupting responses prematurely
-
-#### 4) Realtime session memory (teacher continuity) ✅ DONE
-- System prompt includes:
-  - Current word and phoneme insights
-  - Session history summary
-  - Reading level context
-- Phoneme tracker provides patterns across session
-
-#### 5) Fallback behavior ✅ DONE
-- If realtime fails to start, falls back to regular brain
-- Brain mode guard prevents overlapping responses
+#### All Phase C items complete:
+- ✅ Provider abstraction with three modes (OpenAI server, Gemini server, OpenAI client WebRTC)
+- ✅ Session lifecycle (start/stop/cancel)
+- ✅ Function/tool calling in realtime
+- ✅ Streaming audio output + barge-in
+- ✅ VAD tuned for children (silence_duration_ms: 1200)
+- ✅ Transcript filtering (skip empty/meaningless)
+- ✅ Post-speech cooldown (prevent rapid-fire responses)
+- ✅ Session memory (phoneme insights, history)
+- ✅ Fallback behavior (brain mode guards)
 
 ---
 
@@ -146,14 +125,14 @@ Constraint from earlier discussion: **only start the tutor session on struggle/h
 - **B2**: multi-step blending confirmations (segment-by-segment)
 - **B3**: multisyllabic routine as an episode path
 - ~~**C1**: realtime session scaffold (start/stop + cancel)~~ ✅ DONE
-- ~~**C2**: realtime tool-arg generation + barge‑in~~ ✅ DONE (tools working, barge-in needs testing)
-- **C3**: Fix realtime audio output (debug `response.audio.delta` handling)
-- **C4**: move tutor voice fully to realtime streaming (optional; may reduce OpenAI TTS use)
+- ~~**C2**: realtime tool-arg generation + barge‑in~~ ✅ DONE
+- ~~**C3**: Fix realtime audio output~~ ✅ DONE
+- ~~**C4**: Provider abstraction (OpenAI/Gemini/Client-side)~~ ✅ DONE
 
 ### Priority Next Steps
-1. **Fix realtime audio output** - See `server/REALTIME_TUTOR_DEBUG_NOTES.md`
-2. **Test barge-in behavior** - Verify audio stops when child speaks
-3. **Phase B episode protocol** - Add explicit step tracking to frontend
+1. **Phase B episode protocol** - Add explicit step tracking to frontend
+2. **Multi-step blending** - Segment-by-segment confirmation
+3. **Client-side integration bug** - `startClientRealtimeSession()` not being called (see recent work)
 
 
 

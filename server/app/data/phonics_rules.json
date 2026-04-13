@@ -1,0 +1,405 @@
+{
+  "_description": "Phonics rules database for teaching transferable decoding patterns. Based on systematic phonics instruction.",
+
+  "silent_e": {
+    "rule": "When a word ends in silent E, the first vowel says its name (long sound)",
+    "kid_friendly": "The E at the end is quiet, but it makes the other vowel say its name!",
+    "alternate_explanation": "Magic E at the end changes the vowel sound!",
+    "pattern": "CVCe",
+    "vowel_change": "short to long",
+    "examples": {
+      "a_e": ["make", "bake", "cake", "lake", "take", "wake", "came", "game", "name", "same", "late", "date", "gate", "plate"],
+      "i_e": ["bike", "hike", "like", "time", "dime", "lime", "nine", "fine", "line", "mine", "pine", "vine", "hide", "ride", "side", "wide"],
+      "o_e": ["home", "bone", "cone", "tone", "zone", "phone", "stone", "hope", "rope", "note", "vote", "joke", "poke", "broke", "smoke"],
+      "u_e": ["cube", "tube", "cute", "mute", "huge", "flute", "June", "tune", "rule", "rude"],
+      "e_e": ["these", "Pete", "gene", "scene"]
+    },
+    "detection_pattern": "^[a-z]+[aeiou][^aeiou]e$",
+    "teaching_steps": [
+      "Point to the E at the end",
+      "Say: 'This E doesn't make a sound, but it has a job!'",
+      "Point to the first vowel",
+      "Say: 'It makes this vowel say its NAME instead of its sound'",
+      "Model the word with long vowel sound"
+    ]
+  },
+
+  "vowel_team_ai_ay": {
+    "rule": "When AI or AY are together, A says its name (long A) and the second letter is quiet",
+    "kid_friendly": "When two vowels go walking, the first one does the talking!",
+    "alternate_explanation": "The A says its name, and the I or Y is quiet!",
+    "patterns": ["ai", "ay"],
+    "examples": {
+      "ai": ["rain", "train", "brain", "plain", "chain", "main", "pain", "tail", "mail", "sail", "nail", "pail", "wait", "bait"],
+      "ay": ["day", "say", "play", "way", "may", "ray", "hay", "pay", "lay", "stay", "pray", "spray", "gray", "tray"]
+    },
+    "position_note": "AI usually in the middle, AY usually at the end",
+    "teaching_steps": [
+      "Point to the vowel team",
+      "Say: 'These two vowels work together!'",
+      "Say: 'The A says its name - aaay'",
+      "Say: 'The I/Y is quiet - it doesn't make a sound'"
+    ]
+  },
+
+  "vowel_team_ea_ee": {
+    "rule": "When EA or EE are together, E says its name (long E)",
+    "kid_friendly": "Two E's together say 'eee' like you're excited!",
+    "alternate_explanation": "When you see EA or EE, say long E!",
+    "patterns": ["ea", "ee"],
+    "examples": {
+      "ea": ["eat", "meat", "beat", "heat", "seat", "team", "beam", "read", "bead", "leaf", "beach", "teach", "reach", "peach", "clean", "dream", "stream"],
+      "ee": ["see", "bee", "tree", "free", "three", "feet", "meet", "week", "keep", "deep", "sleep", "sheep", "green", "queen", "sweet", "street"]
+    },
+    "exception_note": "EA sometimes says short E (bread, head, dead)",
+    "teaching_steps": [
+      "Point to the vowel team",
+      "Say: 'These two letters make one sound together!'",
+      "Say: 'They say eee - like when you're excited!'"
+    ]
+  },
+
+  "vowel_team_oa_ow": {
+    "rule": "When OA are together or OW at the end, O says its name (long O)",
+    "kid_friendly": "OA and OW say 'oh' like you're surprised!",
+    "patterns": ["oa", "ow"],
+    "examples": {
+      "oa": ["boat", "coat", "goat", "float", "road", "toad", "load", "foam", "roam", "oak", "soak", "soap"],
+      "ow_long": ["show", "know", "grow", "flow", "blow", "slow", "snow", "glow", "throw", "low", "row", "tow", "bow"]
+    },
+    "exception_note": "OW can also say 'ow' like in 'cow' or 'now'",
+    "teaching_steps": [
+      "Point to the vowel team",
+      "Say: 'These letters together say oh!'",
+      "Say: 'Like when you're surprised - oh!'"
+    ]
+  },
+
+  "vowel_team_oo": {
+    "rule": "OO together makes two sounds: 'oo' as in 'moon' or 'oo' as in 'book'",
+    "kid_friendly": "OO can say 'ooo' like an owl, or 'uh' like in 'book'!",
+    "patterns": ["oo"],
+    "examples": {
+      "oo_long": ["moon", "noon", "soon", "spoon", "cool", "pool", "tool", "fool", "room", "boom", "zoom", "food", "mood", "tooth", "roof"],
+      "oo_short": ["book", "look", "took", "cook", "hook", "good", "wood", "stood", "foot", "wool"]
+    },
+    "teaching_steps": [
+      "Point to the OO",
+      "Say: 'OO can make two different sounds'",
+      "Say: 'Try the owl sound first - ooo'",
+      "If that doesn't sound right: 'Try the short sound - like in book'"
+    ]
+  },
+
+  "vowel_team_ou_ow": {
+    "rule": "OU and OW can say 'ow' like when you stub your toe",
+    "kid_friendly": "OU and OW say 'ow!' like when something hurts!",
+    "patterns": ["ou", "ow"],
+    "examples": {
+      "ou": ["out", "shout", "about", "count", "mount", "found", "ground", "round", "sound", "pound", "house", "mouse", "loud", "cloud", "proud"],
+      "ow_diphthong": ["cow", "how", "now", "wow", "bow", "down", "town", "brown", "crown", "clown", "frown", "owl", "growl", "crowd"]
+    },
+    "teaching_steps": [
+      "Point to OU or OW",
+      "Say: 'This says ow! like when you bump your toe'",
+      "Model: 'out... ow... out'"
+    ]
+  },
+
+  "r_controlled_ar": {
+    "rule": "When R comes after A, it changes the vowel sound to 'ar'",
+    "kid_friendly": "R is bossy! It changes how A sounds - arrr like a pirate!",
+    "alternate_explanation": "A + R together say 'arrr'",
+    "pattern": "ar",
+    "examples": ["car", "star", "far", "bar", "jar", "arm", "farm", "barn", "yarn", "card", "hard", "yard", "dark", "park", "shark", "smart", "start"],
+    "teaching_steps": [
+      "Point to AR",
+      "Say: 'R is bossy - it changes how A sounds'",
+      "Say: 'Together they say arrr - like a pirate!'"
+    ]
+  },
+
+  "r_controlled_or": {
+    "rule": "When R comes after O, it changes the vowel sound to 'or'",
+    "kid_friendly": "R is bossy! It changes how O sounds - or!",
+    "pattern": "or",
+    "examples": ["for", "or", "corn", "horn", "born", "torn", "worn", "short", "sport", "north", "fork", "pork", "storm", "horse", "more", "store", "shore"],
+    "teaching_steps": [
+      "Point to OR",
+      "Say: 'R is bossy - it changes how O sounds'",
+      "Say: 'Together they say or'"
+    ]
+  },
+
+  "r_controlled_er_ir_ur": {
+    "rule": "ER, IR, and UR all make the same 'er' sound",
+    "kid_friendly": "ER, IR, and UR are sneaky - they all sound the same! Like 'errr'",
+    "patterns": ["er", "ir", "ur"],
+    "examples": {
+      "er": ["her", "fern", "term", "verb", "herd", "perch", "germ", "clerk", "nerve", "serve", "water", "sister", "tiger", "under", "never"],
+      "ir": ["bird", "dirt", "girl", "shirt", "skirt", "third", "first", "thirst", "stir", "sir", "fir", "swirl", "twirl"],
+      "ur": ["fur", "blur", "burn", "turn", "hurt", "burst", "nurse", "purse", "curve", "church", "purple", "turtle", "turkey"]
+    },
+    "teaching_steps": [
+      "Point to the vowel + R",
+      "Say: 'R is bossy again!'",
+      "Say: 'ER, IR, and UR all sound the same - errr'",
+      "Model: 'bird... er... bird'"
+    ]
+  },
+
+  "consonant_digraph_sh": {
+    "rule": "SH together makes the 'shh' sound",
+    "kid_friendly": "SH says 'shh!' like when you're telling someone to be quiet!",
+    "pattern": "sh",
+    "examples": {
+      "initial": ["she", "ship", "shop", "shell", "shoe", "short", "show", "shut", "shark", "shape", "share", "sheep", "sheet", "shelf", "shine"],
+      "final": ["fish", "dish", "wish", "wash", "push", "rush", "brush", "crash", "flash", "fresh", "finish"]
+    },
+    "teaching_steps": [
+      "Point to SH",
+      "Put finger to lips",
+      "Say: 'SH says shh! like when you want quiet!'",
+      "Model: 'ship... shh... ship'"
+    ]
+  },
+
+  "consonant_digraph_ch": {
+    "rule": "CH together makes the 'ch' sound",
+    "kid_friendly": "CH says 'ch' like a choo-choo train!",
+    "pattern": "ch",
+    "examples": {
+      "initial": ["chair", "chat", "check", "cheese", "chest", "chick", "child", "chin", "chip", "chop", "chose", "church"],
+      "final": ["each", "beach", "teach", "reach", "peach", "much", "such", "touch", "lunch", "bunch", "inch", "rich", "which"]
+    },
+    "teaching_steps": [
+      "Point to CH",
+      "Say: 'CH says ch - like a train!'",
+      "Model: 'choo choo! chair... ch... chair'"
+    ]
+  },
+
+  "consonant_digraph_th": {
+    "rule": "TH together makes the 'th' sound (voiced or unvoiced)",
+    "kid_friendly": "TH says 'th' - put your tongue between your teeth and blow!",
+    "pattern": "th",
+    "examples": {
+      "unvoiced": ["think", "thing", "thank", "three", "throw", "thumb", "thick", "thin", "thud", "bath", "math", "path", "cloth", "month", "tooth", "with"],
+      "voiced": ["the", "this", "that", "them", "then", "there", "they", "these", "those", "mother", "father", "brother", "other", "weather", "feather"]
+    },
+    "teaching_steps": [
+      "Point to TH",
+      "Show tongue position between teeth",
+      "Say: 'Put your tongue between your teeth and blow gently'",
+      "Model both sounds: 'think' (unvoiced) vs 'this' (voiced)"
+    ]
+  },
+
+  "consonant_digraph_wh": {
+    "rule": "WH together makes the 'w' sound (historically 'hw')",
+    "kid_friendly": "WH says 'w' - like blowing out a candle before saying 'w'!",
+    "pattern": "wh",
+    "examples": ["what", "when", "where", "which", "while", "white", "why", "whale", "wheat", "wheel", "whisper", "whistle"],
+    "teaching_steps": [
+      "Point to WH",
+      "Say: 'WH says w - but some people add a tiny puff first!'",
+      "Model: 'what... wh... what'"
+    ]
+  },
+
+  "consonant_digraph_ck": {
+    "rule": "CK together at the end makes the 'k' sound after a short vowel",
+    "kid_friendly": "CK at the end says 'k' - like a quiet kick!",
+    "pattern": "ck",
+    "position": "final (after short vowel)",
+    "examples": ["back", "pack", "black", "crack", "snack", "track", "deck", "check", "neck", "wreck", "sick", "kick", "pick", "quick", "stick", "trick", "lock", "rock", "sock", "clock", "knock", "duck", "luck", "stuck", "truck"],
+    "teaching_steps": [
+      "Point to CK",
+      "Say: 'CK at the end says k'",
+      "Say: 'It comes after short vowels to protect them!'"
+    ]
+  },
+
+  "consonant_digraph_ng": {
+    "rule": "NG together makes the 'ng' sound",
+    "kid_friendly": "NG says 'ng' like when you sing - la la laaang!",
+    "pattern": "ng",
+    "examples": ["ring", "sing", "king", "wing", "bring", "spring", "string", "thing", "long", "song", "strong", "wrong", "bang", "hang", "gang", "young", "tongue", "along", "belong"],
+    "teaching_steps": [
+      "Point to NG",
+      "Say: 'NG makes a special sound in your nose'",
+      "Hum through nose: 'ng... ng... ring'"
+    ]
+  },
+
+  "consonant_blend_initial": {
+    "rule": "Consonant blends are two or three consonants where you hear each sound quickly",
+    "kid_friendly": "In blends, you say both sounds fast - they blend together!",
+    "patterns": {
+      "l_blends": ["bl", "cl", "fl", "gl", "pl", "sl"],
+      "r_blends": ["br", "cr", "dr", "fr", "gr", "pr", "tr"],
+      "s_blends": ["sc", "sk", "sl", "sm", "sn", "sp", "st", "sw"],
+      "three_letter": ["scr", "spl", "spr", "str", "thr"]
+    },
+    "examples": {
+      "bl": ["black", "blue", "blend", "block", "blood", "blow", "blanket"],
+      "cl": ["class", "clean", "climb", "clock", "close", "cloud", "clown"],
+      "fl": ["flag", "flat", "flight", "float", "floor", "flow", "flower"],
+      "br": ["brain", "brave", "bread", "break", "bridge", "bring", "brother"],
+      "cr": ["crab", "crack", "crazy", "cream", "cross", "crowd", "cry"],
+      "dr": ["dragon", "draw", "dream", "dress", "drink", "drive", "drop"],
+      "st": ["stand", "star", "start", "stay", "step", "stick", "stop", "store", "story"],
+      "str": ["strange", "street", "strong", "string", "stripe", "stream"]
+    },
+    "teaching_steps": [
+      "Point to the blend",
+      "Say: 'These letters blend together'",
+      "Say each sound separately, then blend: 'b...l... bl... black'"
+    ]
+  },
+
+  "consonant_blend_final": {
+    "rule": "Final blends are two consonants at the end where you hear each sound",
+    "kid_friendly": "These sounds blend together at the end too!",
+    "patterns": ["nd", "nt", "mp", "nk", "ft", "lt", "lp", "sk", "st", "pt"],
+    "examples": {
+      "nd": ["and", "band", "hand", "land", "sand", "stand", "end", "bend", "send", "spend", "find", "kind", "mind", "wind", "pond", "found", "ground"],
+      "nt": ["ant", "plant", "went", "sent", "bent", "tent", "cent", "mint", "print", "front", "hunt", "count", "point"],
+      "mp": ["camp", "damp", "lamp", "stamp", "bump", "jump", "pump", "dump", "chimp"],
+      "nk": ["bank", "tank", "blank", "thank", "sink", "think", "drink", "pink", "wink", "trunk", "skunk"],
+      "st": ["fast", "last", "past", "best", "nest", "rest", "test", "west", "fist", "list", "mist", "cost", "lost", "most", "post", "just", "must", "dust", "trust"]
+    },
+    "teaching_steps": [
+      "Point to the final blend",
+      "Say: 'These sounds blend at the end'",
+      "Say each sound, then blend: 'ban...d... band'"
+    ]
+  },
+
+  "syllable_division_vccv": {
+    "rule": "When two consonants are between two vowels, divide between them",
+    "kid_friendly": "When you see two consonants in the middle, split between them!",
+    "pattern": "VCCV",
+    "examples": ["basket", "dinner", "kitten", "pepper", "rabbit", "tennis", "cotton", "hidden", "lesson", "butter", "letter", "better", "hammer", "ladder", "matter", "happen", "winter", "number", "under", "finger"],
+    "teaching_steps": [
+      "Find the vowels",
+      "Find the consonants between them",
+      "Say: 'When there are two consonants, we split between them'",
+      "Draw a line: bas/ket",
+      "Read each syllable, then blend"
+    ]
+  },
+
+  "syllable_division_vcv": {
+    "rule": "When one consonant is between two vowels, try dividing after the first vowel first (open syllable)",
+    "kid_friendly": "When there's one consonant in the middle, try leaving the vowel open first!",
+    "pattern": "VCV",
+    "examples": {
+      "open_first_syllable": ["bacon", "basic", "baby", "female", "tiger", "spider", "paper", "meter", "robot", "music", "student", "pilot", "frozen", "moment"],
+      "closed_first_syllable": ["cabin", "camel", "lemon", "melon", "river", "visit", "model", "modern", "travel", "panel", "seven", "never"]
+    },
+    "teaching_steps": [
+      "Find the vowels",
+      "Find the single consonant between them",
+      "Say: 'Try letting the first vowel say its name'",
+      "If that doesn't sound right: 'Try closing the syllable'",
+      "Show both ways: pi/lot vs. pil/ot"
+    ]
+  },
+
+  "compound_words": {
+    "rule": "Compound words are two smaller words put together",
+    "kid_friendly": "This is actually TWO words that became friends! Can you find them?",
+    "examples": ["sunshine", "rainbow", "bedroom", "cupcake", "football", "homework", "outside", "inside", "playground", "butterfly", "birthday", "sunflower", "waterfall", "airplane", "popcorn", "snowflake", "bookshelf", "toothbrush", "basketball", "skateboard"],
+    "teaching_steps": [
+      "Say: 'This word is special - it's two words together!'",
+      "Ask: 'Can you find the first word?'",
+      "Cover the second part",
+      "Say: 'Now find the second word!'",
+      "Cover the first part",
+      "Put them together"
+    ]
+  },
+
+  "schwa": {
+    "rule": "In unstressed syllables, vowels often make the lazy 'uh' sound (schwa)",
+    "kid_friendly": "This vowel is in a lazy part of the word - it just says 'uh'!",
+    "pattern": "unstressed syllable",
+    "examples": {
+      "a_schwa": ["about", "again", "away", "alone", "banana", "sofa", "panda", "comma"],
+      "e_schwa": ["taken", "broken", "open", "happen", "kitten", "chicken", "problem", "often"],
+      "i_schwa": ["animal", "pencil", "fossil", "April", "pupil"],
+      "o_schwa": ["button", "cotton", "ribbon", "melon", "lemon", "reason"],
+      "u_schwa": ["circus", "focus", "bonus", "minus", "cactus"]
+    },
+    "teaching_steps": [
+      "Identify the unstressed syllable",
+      "Say: 'This vowel is in a quiet part of the word'",
+      "Say: 'It makes a lazy 'uh' sound'",
+      "Model: 'banana... buh-na-nuh... the A's say uh!'"
+    ]
+  },
+
+  "soft_c": {
+    "rule": "C says 's' before E, I, or Y",
+    "kid_friendly": "C is tricky! Before E, I, or Y, C says 'sss' like a snake!",
+    "pattern": "c before e/i/y",
+    "examples": ["cell", "cent", "center", "certain", "city", "circle", "circus", "cycle", "cider", "ceiling", "cereal", "cement", "celebrate", "princess", "peace", "face", "race", "place", "space", "ice", "nice", "price", "twice", "voice", "choice", "dance", "chance", "fancy"],
+    "teaching_steps": [
+      "Point to C and the vowel after it",
+      "Say: 'When C is before E, I, or Y, it says sss'",
+      "Say: 'It's like C is pretending to be S!'"
+    ]
+  },
+
+  "soft_g": {
+    "rule": "G often says 'j' before E, I, or Y",
+    "kid_friendly": "G can be sneaky! Before E, I, or Y, G might say 'j'!",
+    "pattern": "g before e/i/y",
+    "examples": ["gem", "gentle", "germ", "giant", "giraffe", "gym", "ginger", "general", "genius", "magic", "tragic", "page", "cage", "stage", "huge", "change", "strange", "orange", "imagine", "message"],
+    "exception_note": "Not always: get, give, girl, gift, tiger",
+    "teaching_steps": [
+      "Point to G and the vowel after it",
+      "Say: 'G before E, I, or Y might say j'",
+      "Say: 'Try the j sound first!'",
+      "If it doesn't work: 'This is a tricky word - G keeps its regular sound'"
+    ]
+  },
+
+  "silent_letters": {
+    "rule": "Some letters are written but not pronounced",
+    "kid_friendly": "These letters are quiet - we see them but don't say them!",
+    "patterns": {
+      "silent_k": {
+        "pattern": "kn at start",
+        "examples": ["knee", "knife", "knight", "knit", "knock", "knob", "knot", "know", "knowledge"]
+      },
+      "silent_w": {
+        "pattern": "wr at start",
+        "examples": ["wrap", "wreck", "wrestle", "wring", "wrinkle", "wrist", "write", "wrong", "wrote"]
+      },
+      "silent_g": {
+        "pattern": "gn",
+        "examples": ["gnat", "gnaw", "gnome", "sign", "design", "assign", "resign"]
+      },
+      "silent_b": {
+        "pattern": "mb at end",
+        "examples": ["climb", "comb", "crumb", "dumb", "lamb", "limb", "numb", "thumb", "bomb", "tomb"]
+      },
+      "silent_h": {
+        "pattern": "various",
+        "examples": ["hour", "honest", "honor", "heir", "ghost", "rhyme", "rhythm", "what", "when", "where", "which", "why"]
+      },
+      "silent_t": {
+        "pattern": "often/listen/etc",
+        "examples": ["castle", "listen", "whistle", "wrestle", "often", "soften", "fasten"]
+      }
+    },
+    "teaching_steps": [
+      "Point to the silent letter",
+      "Say: 'We can see this letter, but we don't hear it!'",
+      "Say: 'It's a quiet letter'",
+      "Practice: 'We write K-N-I-F-E but we say... nife!'"
+    ]
+  }
+}

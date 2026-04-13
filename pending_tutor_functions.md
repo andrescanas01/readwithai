@@ -84,8 +84,6 @@ These functions are currently available in `TutorAgent` and callable by the LLM.
 
 ### `routine_multisyllabic_breakdown`
 *   **Description:** splits long words into affixes (prefixes/suffixes) and roots (e.g., "un-believ-able").
-*   **Research Link:** **Morphological Awareness**. Advanced decoding requires recognizing meaningful chunks (morphemes) rather than sounding out every letter, essential for reading fluency in older children.
-
-### `provide_growth_feedback`
+*   **Research Link:** **Morphological Awareness**. Advanced decoding requires recognizing meaningful chunks (morphemes) rather than sounding out every letter, essential for reading fluency in older children.### `provide_growth_feedback`
 *   **Description:** Delivers specific praise focusing on effort and strategy (e.g., "Great job sounding that out!").
 *   **Research Link:** **Growth Mindset** (Dweck). Praise focused on process ("you worked hard") rather than ability ("you're smart") builds resilience and motivation in struggling readers.
