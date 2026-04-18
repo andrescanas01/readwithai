@@ -6,7 +6,6 @@ import { useRealtimeAudio } from "../hooks/useRealtimeAudio";
 import { useCelebration } from "../hooks/useCelebration";
 import { useClientRealtimeTutor, type ToolCallEvent } from "../hooks/useClientRealtimeTutor";
 import { BookOpen, ChevronRight, MessageCircle, Mic, Play, RotateCcw, Sparkles, Square, Volume2 } from "lucide-react";
-import SketchBorder from "./SketchBorder";
 import { userApi, mediaApi, API_BASE_URL } from "../api/client";
 
 interface Story {
@@ -705,101 +704,94 @@ export default function ReadingSession({ storyId, setStoryId, stories }: Reading
         </div>
       )}
 
-      {/* Bottom Section: Coach's Corner (Whiteboard) */}
+      {/* Bottom Section: Coach's Corner (Cartoonish Whiteboard) */}
       <section className="coach-section">
-        {/* Hand-drawn inner edge */}
-        <SketchBorder strokeColor="#8B7355" strokeWidth={2.5} roughness={1.8} padding={6} />
-        {/* Decorative marker tray */}
-        <div className="marker-tray" aria-hidden="true">
-          <div className="marker marker--red" />
-          <div className="marker marker--blue" />
-          <div className="marker marker--green" />
-          <div className="marker-eraser" />
-        </div>
+        {/* AI-generated cartoon decorations */}
+        <img src="/whiteboard/star.png" className="wb-deco wb-deco-star" alt="" aria-hidden="true" draggable={false} />
+        <img src="/whiteboard/star.png" className="wb-deco wb-deco-star-sm" alt="" aria-hidden="true" draggable={false} />
+        <img src="/whiteboard/tray-items.png" className="wb-deco wb-deco-tray" alt="" aria-hidden="true" draggable={false} />
 
-        {storyComplete ? (
-          /* Story Complete: Immersive Animation Display */
-          <div className="media-display">
-            {mediaLoading && !animationUrl && (
-              <div className="media-loading">
-                <div className="loading-spinner"></div>
-                <span>Creating your story animation...</span>
-              </div>
-            )}
+        {/* White board surface */}
+        <div className="whiteboard-surface">
+          {/* AI-generated pinned notes decoration */}
+          <img src="/whiteboard/pinned-notes.png" className="wb-deco wb-deco-notes" alt="" aria-hidden="true" draggable={false} />
 
-            {animationUrl ? (
-              <div className={`immersive-video-container ${isPlaying ? 'playing' : ''}`}>
-                {/* Video element - feathered edges via CSS mask */}
-                <video
-                  ref={videoRef}
-                  src={animationUrl}
-                  poster={illustrationUrl || undefined}
-                  className="immersive-video"
-                  playsInline
-                  onPlay={() => setIsPlaying(true)}
-                  onPause={() => setIsPlaying(false)}
-                  onEnded={() => {
-                    setIsPlaying(false);
-                    // Return to first frame
-                    if (videoRef.current) {
-                      videoRef.current.currentTime = 0;
-                    }
-                  }}
-                  onClick={() => {
-                    // Click anywhere to pause/play
-                    if (videoRef.current) {
-                      if (videoRef.current.paused) {
-                        videoRef.current.play();
-                      } else {
-                        videoRef.current.pause();
+          {storyComplete ? (
+            /* Story Complete: Immersive Animation Display */
+            <div className="media-display">
+              {mediaLoading && !animationUrl && (
+                <div className="media-loading">
+                  <div className="loading-spinner"></div>
+                  <span>Creating your story animation...</span>
+                </div>
+              )}
+
+              {animationUrl ? (
+                <div className={`immersive-video-container ${isPlaying ? 'playing' : ''}`}>
+                  <video
+                    ref={videoRef}
+                    src={animationUrl}
+                    poster={illustrationUrl || undefined}
+                    className="immersive-video"
+                    playsInline
+                    onPlay={() => setIsPlaying(true)}
+                    onPause={() => setIsPlaying(false)}
+                    onEnded={() => {
+                      setIsPlaying(false);
+                      if (videoRef.current) {
+                        videoRef.current.currentTime = 0;
                       }
-                    }
-                  }}
-                />
-
-                {/* Edge blend overlay */}
-                <div className="video-edge-blend" />
-
-{/* Play button moved to toolbar */}
-              </div>
-            ) : !mediaLoading ? (
-              <div className="media-fallback">
-                <span>Great job finishing the story!</span>
-              </div>
-            ) : null}
-          </div>
-        ) : (
-          /* Regular Coach's Corner during reading */
-          <>
-            {/* Realtime Mode Indicator */}
-            {isAnyRealtimeActive && (
-              <div className="realtime-mode-indicator">
-                <MessageCircle size={20} className="pulse-icon" />
-                <span>Tutoring Mode: Let's work on "{realtimeWord}"</span>
-              </div>
-            )}
-
-            {!hasTutorContent && !isAnyRealtimeActive && (
-                <div className="coach-header">
-                    <h3>Coach's Corner</h3>
+                    }}
+                    onClick={() => {
+                      if (videoRef.current) {
+                        if (videoRef.current.paused) {
+                          videoRef.current.play();
+                        } else {
+                          videoRef.current.pause();
+                        }
+                      }
+                    }}
+                  />
+                  <div className="video-edge-blend" />
                 </div>
-            )}
-            <div className="coach-content">
-                {renderTutorContent()}
+              ) : !mediaLoading ? (
+                <div className="media-fallback">
+                  <span>Great job finishing the story!</span>
+                </div>
+              ) : null}
             </div>
-
-            {/* Optional: Transcript feedback / attempts could go here or be hidden */}
-            {transcriptionEvents.length > 0 && (
-                <div className="attempts-dock">
-                    {transcriptionEvents.slice(-3).map((event, index) => (
-                        <span key={`${event.word}-${index}`} className={`attempt-pill ${event.correct ? "correct" : "incorrect"}`}>
-                        {event.word} {event.correct ? "✅" : "❌"}
-                        </span>
-                    ))}
+          ) : (
+            /* Regular Coach's Corner during reading */
+            <>
+              {/* Realtime Mode Indicator */}
+              {isAnyRealtimeActive && (
+                <div className="realtime-mode-indicator">
+                  <MessageCircle size={20} className="pulse-icon" />
+                  <span>Tutoring Mode: Let's work on "{realtimeWord}"</span>
                 </div>
-            )}
-          </>
-        )}
+              )}
+
+              {!hasTutorContent && !isAnyRealtimeActive && (
+                <div className="coach-header">
+                  <h3>Coach's Corner</h3>
+                </div>
+              )}
+              <div className="coach-content">
+                {renderTutorContent()}
+              </div>
+
+              {transcriptionEvents.length > 0 && (
+                <div className="attempts-dock">
+                  {transcriptionEvents.slice(-3).map((event, index) => (
+                    <span key={`${event.word}-${index}`} className={`attempt-pill ${event.correct ? "correct" : "incorrect"}`}>
+                      {event.word} {event.correct ? "✅" : "❌"}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </>
+          )}
+        </div>
       </section>
 
       {/* Bottom Right Controls Dock */}
