@@ -66,8 +66,10 @@ html, body, #root, .app {
    TOP SECTION: Story Text (Notebook Paper)
    ============================================ */
 .story-section {
-  flex: 3.5;
-  padding: 1.5rem 4rem;
+  flex: 3;
+  min-height: 0;
+  box-sizing: border-box;
+  padding: 1.25rem 4rem 0.5rem;
   overflow-y: auto;
   display: flex;
   align-items: flex-start;
@@ -187,13 +189,15 @@ html, body, #root, .app {
    BOTTOM SECTION: Coach's Corner (Whiteboard)
    ============================================ */
 .coach-section {
-  flex: 7;
+  flex: 9;
+  min-height: 0;
+  box-sizing: border-box;
   position: relative;
   z-index: 2;
   display: flex;
   flex-direction: column;
   overflow: visible;
-  margin: 0 2.5rem 0.5rem;
+  margin: 0 2.5rem 0.75rem;
   /* 9-slice wooden frame from AI-generated asset */
   border-style: solid;
   border-width: 42px 42px 62px 42px;
@@ -204,21 +208,21 @@ html, body, #root, .app {
   filter: drop-shadow(0 6px 20px rgba(60, 35, 5, 0.25));
 }
 
-/* The white board surface inside the wooden frame */
+/* The white board surface inside the wooden frame — fixed shape, flexible content */
 .whiteboard-surface {
-  flex: 1;
+  flex: 1 1 0;
+  min-height: 0;
+  min-width: 0;
   background:
     radial-gradient(ellipse at 30% 15%, rgba(255,255,255,0.7) 0%, transparent 55%),
     linear-gradient(170deg, #FDFDFD 0%, #F9F9FA 40%, #F5F5F6 100%);
   position: relative;
-  overflow-y: auto;
-  overflow-x: hidden;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 2.5rem 3rem 2rem;
+  padding: 1.5rem 2rem;
   box-shadow: inset 0 2px 10px rgba(0,0,0,0.05);
-  min-height: 0;
 }
 
 /* ---- Whiteboard Decorations (AI-generated image assets) ---- */
@@ -280,6 +284,8 @@ html, body, #root, .app {
   display: flex;
   align-items: center;
   gap: 0.5rem;
+  position: relative;
+  z-index: 7;
 }
 
 .coach-header h3 {
@@ -840,7 +846,7 @@ html, body, #root, .app {
 
   .story-section {
     padding: 1rem;
-    flex: 4;
+    flex: 3;
   }
 
   .notebook-card {
@@ -861,13 +867,13 @@ html, body, #root, .app {
   }
 
   .coach-section {
-    flex: 6;
+    flex: 9;
     border-width: 28px 28px 44px 28px;
     margin: 0 0.25rem 0.25rem;
   }
 
   .whiteboard-surface {
-    padding: 1.5rem 1.5rem 2rem;
+    padding: 1rem 1rem;
   }
 
   .wb-deco-notes { display: none; }
@@ -921,12 +927,14 @@ html, body, #root, .app {
   to { opacity: 0; }
 }
 
-/* Media Display - fills Coach's Corner exactly */
+/* Media Display — flex child of the whiteboard surface; padding gives the
+   wobbly mask + multiply blend a visible whiteboard rim to render against */
 .media-display {
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 100%;
+  flex: 1 1 0;
+  min-height: 0;
   width: 100%;
   padding: 1rem;
   box-sizing: border-box;
@@ -964,7 +972,6 @@ html, body, #root, .app {
   position: relative;
   width: 100%;
   height: 100%;
-  max-height: 480px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -975,10 +982,16 @@ html, body, #root, .app {
 }
 
 .immersive-video {
-  width: 100%;
-  height: 100%;
+  /* Intrinsic sizing — element box matches the video's actual aspect ratio,
+     no letterbox. This is critical: with object-fit: contain and a fixed
+     element box, the mask wobble lands on transparent letterbox pixels for
+     edges that don't match the video aspect (e.g. left/right go invisible
+     for a 4:3 video in a 16:9 box). Intrinsic sizing makes the wobble land
+     on actual video content at every edge. */
+  width: auto;
+  height: auto;
   max-width: 900px;
-  object-fit: contain;
+  max-height: 480px;
   outline: none;
   border: none;
   cursor: pointer;
