@@ -1,0 +1,122 @@
+{
+  "audit_id": "phase4-regular-live-pending",
+  "environment": "staging",
+  "expected_phase3_rollout_id": "phase3-gemini-3-7-v1",
+  "expected_phase3_rollout_stage": "full_100",
+  "expected_experiment_id": "phase4-regular-live-v1",
+  "expected_protocol_version": "text_structured_v1",
+  "expected_prompt_version": "regular_tutor_prompt_v2",
+  "expected_schema_version": "tutor_decision_v1",
+  "arm_contracts": [
+    {
+      "arm": "gemini_3_7_control",
+      "provider": "gemini_interactions",
+      "model": "gemini-3.7-flash",
+      "reasoning_or_thinking_level": "medium"
+    },
+    {
+      "arm": "luna_low",
+      "provider": "openai_responses",
+      "model": "gpt-5.6-luna",
+      "reasoning_or_thinking_level": "low"
+    },
+    {
+      "arm": "flash_lite_minimal",
+      "provider": "gemini_interactions",
+      "model": "gemini-3.5-flash-lite",
+      "reasoning_or_thinking_level": "minimal"
+    }
+  ],
+  "privacy_audit": {
+    "applicable_consent_and_privacy_approved": false,
+    "child_model_experiment_approval_verified": false,
+    "openai_zdr_verified_if_luna_enabled": false,
+    "gemini_retention_verified": false,
+    "interactions_store_false_verified": false,
+    "no_unapproved_child_shadow_traffic": false,
+    "telemetry_is_content_free": false,
+    "verified_by": "",
+    "verified_at": null,
+    "evidence_references": []
+  },
+  "release_checks": {
+    "backend_tests_passed": false,
+    "ruff_passed": false,
+    "stable_assignment_verified": false,
+    "phase3_control_is_full_100": false,
+    "global_kill_switch_drill_passed": false,
+    "per_arm_kill_switch_drill_passed": false,
+    "automatic_pause_monitoring_verified": false,
+    "invalid_output_execution_guard_verified": false,
+    "verified_by": "",
+    "verified_at": null,
+    "evidence_references": []
+  },
+  "rollout_checkpoints": [
+    {
+      "stage": "dark_validation",
+      "experiment_id": "phase4-regular-live-v1",
+      "configured_luna_weight": 0.0,
+      "configured_flash_lite_weight": 0.0,
+      "completed": false,
+      "normal_usage_window_observed": false,
+      "stop_conditions_clear": false,
+      "observed_resolved_outcomes": 0,
+      "verified_by": "",
+      "verified_at": null,
+      "evidence_references": []
+    },
+    {
+      "stage": "internal",
+      "experiment_id": "phase4-regular-live-v1",
+      "configured_luna_weight": 0.5,
+      "configured_flash_lite_weight": 0.5,
+      "completed": false,
+      "normal_usage_window_observed": false,
+      "stop_conditions_clear": false,
+      "observed_resolved_outcomes": 0,
+      "verified_by": "",
+      "verified_at": null,
+      "evidence_references": []
+    },
+    {
+      "stage": "canary_5",
+      "experiment_id": "phase4-regular-live-v1",
+      "configured_luna_weight": 0.025,
+      "configured_flash_lite_weight": 0.025,
+      "completed": false,
+      "normal_usage_window_observed": false,
+      "stop_conditions_clear": false,
+      "observed_resolved_outcomes": 0,
+      "verified_by": "",
+      "verified_at": null,
+      "evidence_references": []
+    },
+    {
+      "stage": "canary_20",
+      "experiment_id": "phase4-regular-live-v1",
+      "configured_luna_weight": 0.1,
+      "configured_flash_lite_weight": 0.1,
+      "completed": false,
+      "normal_usage_window_observed": false,
+      "stop_conditions_clear": false,
+      "observed_resolved_outcomes": 0,
+      "verified_by": "",
+      "verified_at": null,
+      "evidence_references": []
+    },
+    {
+      "stage": "canary_50",
+      "experiment_id": "phase4-regular-live-v1",
+      "configured_luna_weight": 0.25,
+      "configured_flash_lite_weight": 0.25,
+      "completed": false,
+      "normal_usage_window_observed": false,
+      "stop_conditions_clear": false,
+      "observed_resolved_outcomes": 0,
+      "verified_by": "",
+      "verified_at": null,
+      "evidence_references": []
+    }
+  ]
+}

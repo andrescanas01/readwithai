@@ -1,0 +1,22 @@
+[
+  {
+    "type": "session.created",
+    "event_id": "event_fixture_created",
+    "session": {
+      "id": "sess_fixture",
+      "type": "realtime",
+      "model": "gpt-realtime-2.1"
+    }
+  },
+  {
+    "type": "conversation.item.input_audio_transcription.completed",
+    "event_id": "event_fixture_transcript",
+    "item_id": "item_fixture",
+    "transcript": "ship"
+  },
+  {
+    "type": "response.cancelled",
+    "event_id": "event_fixture_cancelled",
+    "response_id": "resp_fixture"
+  }
+]

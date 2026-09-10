@@ -1,0 +1,27 @@
+[
+  {
+    "type": "response.function_call_arguments.delta",
+    "call_id": "call_fixture",
+    "delta": "{\"style\":\"pulse\"}"
+  },
+  {
+    "type": "response.function_call_arguments.done",
+    "call_id": "call_fixture",
+    "name": "cue_visual_attention"
+  },
+  {
+    "type": "response.done",
+    "response": {
+      "id": "resp_tool_fixture",
+      "status": "completed",
+      "output": [
+        {
+          "type": "function_call",
+          "call_id": "call_fixture",
+          "name": "cue_visual_attention",
+          "arguments": "{\"style\":\"pulse\"}"
+        }
+      ]
+    }
+  }
+]

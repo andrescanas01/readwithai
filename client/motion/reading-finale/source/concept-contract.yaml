@@ -1,0 +1,19 @@
+subject_count: 1
+subjects:
+  - identity: The completed reading view, using the selected story's existing illustration and video.
+style: "cleaner transition; spacing, detail, and user intent"
+motion_intent: A clear, calm arrival at the end of reading, followed by user-initiated video playback.
+background_owner: video
+scene: Preserve the existing story clip and its complete picture; do not generate or crop artwork.
+driver: state
+input_semantics: event
+time_control: autonomous
+navigation: none
+clip_continuity: independent
+continuity:
+  - Reading completion remains distinct from reading mastery.
+  - Only one play interface is visible at a time.
+  - Remove the redundant explanation about sound and full screen.
+  - Story text and parent observations stay open by default.
+  - Preserve a single video node during play, pause, replay, and resize.
+destination: Completed reading view on desktop, tablet, and phones down to 320 CSS pixels.

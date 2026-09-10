@@ -1,0 +1,172 @@
+.modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  animation: fadeIn 0.2s ease-out;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.modal-container {
+  background: white;
+  border-radius: 24px;
+  padding: 2rem;
+  width: 90%;
+  max-width: 450px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
+  animation: slideUp 0.3s ease-out;
+}
+
+@keyframes slideUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.modal-header {
+  text-align: center;
+  margin-bottom: 1.5rem;
+}
+
+.modal-header h2 {
+  color: #276749;
+  font-size: 1.75rem;
+  margin: 0 0 0.5rem;
+}
+
+.modal-header p {
+  color: #718096;
+  margin: 0;
+}
+
+.modal-body {
+  margin-bottom: 1.5rem;
+}
+
+.modal-prompt {
+  color: #2D3748;
+  font-weight: 500;
+  margin: 0 0 1rem;
+  text-align: center;
+}
+
+.words-selection {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  justify-content: center;
+  margin-bottom: 1rem;
+}
+
+.word-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 1rem;
+  background: #F7FAFC;
+  border: 2px solid #E2E8F0;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.word-checkbox:hover {
+  background: #EDF2F7;
+}
+
+.word-checkbox input {
+  accent-color: #4299E1;
+}
+
+.word-checkbox input:checked + .word-label {
+  color: #2B6CB0;
+  font-weight: 600;
+}
+
+.word-checkbox:has(input:checked) {
+  background: #EBF8FF;
+  border-color: #4299E1;
+}
+
+.word-label {
+  color: #4A5568;
+  font-weight: 500;
+}
+
+.selection-controls {
+  display: flex;
+  justify-content: center;
+  gap: 1rem;
+}
+
+.link-button {
+  background: none;
+  border: none;
+  color: #4299E1;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 0.25rem 0.5rem;
+}
+
+.link-button:hover {
+  text-decoration: underline;
+}
+
+.modal-footer {
+  display: flex;
+  gap: 1rem;
+  justify-content: center;
+}
+
+.btn-skip {
+  padding: 0.875rem 1.5rem;
+  background: #E2E8F0;
+  color: #4A5568;
+  border: none;
+  border-radius: 12px;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.btn-skip:hover {
+  background: #CBD5E0;
+}
+
+.btn-add-words {
+  padding: 0.875rem 1.5rem;
+  background: #48BB78;
+  color: white;
+  border: none;
+  border-radius: 12px;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.btn-add-words:hover {
+  background: #38A169;
+  transform: translateY(-1px);
+}

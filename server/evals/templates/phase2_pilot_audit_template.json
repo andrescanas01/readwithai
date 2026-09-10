@@ -1,0 +1,141 @@
+{
+  "audit_id": "phase2-realtime-pilot-pending",
+  "environment": "staging",
+  "expected_phase1_rollout_id": "phase1-realtime-ga-v1",
+  "expected_phase1_rollout_stage": "full_100",
+  "expected_experiment_id": "phase2-realtime-full-vs-mini-v1",
+  "expected_transport": "server_ws",
+  "expected_protocol_version": "openai_realtime_ga_2026_05",
+  "expected_prompt_version": "realtime_prompt_v1_ga",
+  "expected_voice": "coral",
+  "arm_contracts": [
+    {
+      "arm": "full",
+      "model": "gpt-realtime-2.1",
+      "reasoning_effort": "low"
+    },
+    {
+      "arm": "mini",
+      "model": "gpt-realtime-2.1-mini",
+      "reasoning_effort": "low"
+    }
+  ],
+  "selected_arm": "pending",
+  "decision_signed_by": "",
+  "decision_signed_at": null,
+  "decision_evidence_references": [],
+  "privacy_audit": {
+    "applicable_consent_and_privacy_approved": false,
+    "child_model_experiment_approval_verified": false,
+    "openai_zdr_verified": false,
+    "safety_identifier_is_backend_hmac": false,
+    "no_unapproved_child_shadow_traffic": false,
+    "telemetry_is_content_free": false,
+    "verified_by": "",
+    "verified_at": null,
+    "evidence_references": []
+  },
+  "power_audit": {
+    "power_calculation_completed": false,
+    "method": "",
+    "planned_sample_size_per_arm": null,
+    "assumptions_frozen_before_unblinding": false,
+    "verified_by": "",
+    "verified_at": null,
+    "evidence_references": []
+  },
+  "release_checks": {
+    "controlled_replay_gates_passed": false,
+    "blinded_review_gates_passed": false,
+    "stable_user_assignment_verified": false,
+    "phase1_rollout_is_full_100": false,
+    "server_websocket_transport_only": false,
+    "global_kill_switch_drill_passed": false,
+    "per_arm_kill_switch_drill_passed": false,
+    "automatic_pause_monitoring_verified": false,
+    "incorrect_advancement_nonregression_verified": false,
+    "verified_by": "",
+    "verified_at": null,
+    "evidence_references": []
+  },
+  "rollout_checkpoints": [
+    {
+      "stage": "dark_validation",
+      "experiment_id": "phase2-realtime-full-vs-mini-v1",
+      "configured_mini_weight": 0.5,
+      "completed": false,
+      "candidate_assignment_distribution_verified": false,
+      "normal_usage_window_observed": false,
+      "stop_conditions_clear": false,
+      "observed_completed_episodes": 0,
+      "verified_by": "",
+      "verified_at": null,
+      "evidence_references": []
+    },
+    {
+      "stage": "internal",
+      "experiment_id": "phase2-realtime-full-vs-mini-v1",
+      "configured_mini_weight": 0.5,
+      "completed": false,
+      "candidate_assignment_distribution_verified": false,
+      "normal_usage_window_observed": false,
+      "stop_conditions_clear": false,
+      "observed_completed_episodes": 0,
+      "verified_by": "",
+      "verified_at": null,
+      "evidence_references": []
+    },
+    {
+      "stage": "canary_5",
+      "experiment_id": "phase2-realtime-full-vs-mini-v1",
+      "configured_mini_weight": 0.05,
+      "completed": false,
+      "candidate_assignment_distribution_verified": false,
+      "normal_usage_window_observed": false,
+      "stop_conditions_clear": false,
+      "observed_completed_episodes": 0,
+      "verified_by": "",
+      "verified_at": null,
+      "evidence_references": []
+    },
+    {
+      "stage": "canary_20",
+      "experiment_id": "phase2-realtime-full-vs-mini-v1",
+      "configured_mini_weight": 0.2,
+      "completed": false,
+      "candidate_assignment_distribution_verified": false,
+      "normal_usage_window_observed": false,
+      "stop_conditions_clear": false,
+      "observed_completed_episodes": 0,
+      "verified_by": "",
+      "verified_at": null,
+      "evidence_references": []
+    },
+    {
+      "stage": "canary_50",
+      "experiment_id": "phase2-realtime-full-vs-mini-v1",
+      "configured_mini_weight": 0.5,
+      "completed": false,
+      "candidate_assignment_distribution_verified": false,
+      "normal_usage_window_observed": false,
+      "stop_conditions_clear": false,
+      "observed_completed_episodes": 0,
+      "verified_by": "",
+      "verified_at": null,
+      "evidence_references": []
+    },
+    {
+      "stage": "selected_default",
+      "experiment_id": "phase2-realtime-full-vs-mini-v1",
+      "configured_mini_weight": 0.0,
+      "completed": false,
+      "candidate_assignment_distribution_verified": false,
+      "normal_usage_window_observed": false,
+      "stop_conditions_clear": false,
+      "observed_completed_episodes": 0,
+      "verified_by": "",
+      "verified_at": null,
+      "evidence_references": []
+    }
+  ]
+}

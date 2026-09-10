@@ -1,0 +1,40 @@
+{
+  "report_version": "regular-policy-local-soak-v1",
+  "policy_version": "candidate_v1",
+  "iterations": 5,
+  "sessions_executed": 20,
+  "scenarios_per_iteration": 4,
+  "external_requests": 0,
+  "asr_mode": "scripted_transcript_real_greedy_match",
+  "tts_mode": "deterministic_latency_fixture_real_delivery_path",
+  "direct_first_action_tts_inclusive": {
+    "observations": 5,
+    "p50_ms": 500.4699579440057,
+    "p95_ms": 500.89487491641194,
+    "maximum_ms": 500.9272499009967
+  },
+  "provider_failure_first_action_tts_inclusive": {
+    "observations": 5,
+    "p50_ms": 2.743665943853557,
+    "p95_ms": 2.996825403533876,
+    "maximum_ms": 3.047292004339397
+  },
+  "provider_attempt_latency": {
+    "observations": 5,
+    "p50_ms": 0.008709030225872993,
+    "p95_ms": 0.010074535384774208,
+    "maximum_ms": 0.010332907550036907
+  },
+  "tutor_actions_delivered": 10,
+  "local_recovery_outcomes": 10,
+  "echo_audio_chunks_suppressed": 5,
+  "provider_failures_recovered_safely": 5,
+  "recording_stop_cancellations": 5,
+  "disconnects_during_tts": 5,
+  "late_actions_after_close": 0,
+  "orphan_tutor_tasks": 0,
+  "stuck_playback_sessions": 0,
+  "response_windows_closed_after_recovery": 5,
+  "all_checks_passed": true,
+  "production_authorization": false
+}

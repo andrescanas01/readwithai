@@ -1,0 +1,33 @@
+concept_contract: source/concept-contract.yaml
+identity_bible: null
+parameter_space: linear
+media_access: sequential
+gesture_policy:
+  unit: one-gesture-one-step
+  inertia: coalesce
+  while_active: ignore
+  boundary: clamp
+  programmatic_navigation: ignore
+storyboard:
+  - An acknowledged final checkpoint stops reading capture and tutor playback.
+  - The ending heading receives focus and the page returns to its top.
+  - Heading and endpaper enter with short opacity and whole-group translation animations.
+  - The film remains still until the child explicitly chooses to watch.
+  - Native controls replace the watch invitation during playback; an ended film offers replay.
+keyframes: See ReadingFinale.tsx for the UI entrance keyframes and timing; do not duplicate timing constants here.
+clip_chain: None; reuse the current independently generated clip without re-encoding.
+rest_state: Still illustration or paused video, with story and parent information usable independently.
+loop: none
+anchor: free
+scene_continuity: No scene replacement, masking, chroma processing, or media morphing.
+frame_policy: native
+target_fps: Read from the existing clip by source/inspect-media.mjs.
+quality_target:
+  max_video_css: 640x360
+  target_dpr: 2
+  additional_generated_media_bytes: 0
+reduced_motion: Immediately display the final layout; no entrance animation or automatic video playback.
+runtime:
+  ui: client/src/components/ReadingFinale.tsx
+  media: client/src/components/StoryCompletionMedia.tsx
+  adaptation: Existing native autonomous video playback needs no frame-scrub or segment controller.

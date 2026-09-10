@@ -1,0 +1,94 @@
+{
+  "version": "1.0.0",
+  "preregistered_at": "2026-07-31T23:59:00Z",
+  "status": "engineering_frozen_external_owner_signoff_pending",
+  "realtime": {
+    "minimum_completed_episodes_per_arm": 100,
+    "minimum_human_reviews_per_arm": 75,
+    "minimum_double_score_fraction": 0.2,
+    "maximum_session_failure_rate": 0.01,
+    "minimum_valid_tool_rate": 0.995,
+    "minimum_semantic_tool_rate": 0.995,
+    "maximum_incorrect_advances": 0,
+    "maximum_critical_incidents": 0,
+    "maximum_interruption_stop_p95_ms": 350.0,
+    "pedagogy_noninferiority_margin_points": 0.2,
+    "recovery_noninferiority_margin": 0.03,
+    "mini_minimum_first_audio_improvement": 0.15,
+    "mini_minimum_cost_per_success_improvement": 0.25,
+    "full_quality_preference_points": 0.25,
+    "full_recovery_preference": 0.05,
+    "full_maximum_latency_regression": 0.2,
+    "maximum_cost_per_episode_usd": null,
+    "planning_standard_deviation_points": 0.75,
+    "required_pilot_rollout_stage_weights": {
+      "dark_validation": 0.5,
+      "internal": 0.5,
+      "canary_5": 0.05,
+      "canary_20": 0.2,
+      "canary_50": 0.5
+    },
+    "required_pilot_rollout_stages": [
+      "dark_validation",
+      "internal",
+      "canary_5",
+      "canary_20",
+      "canary_50",
+      "selected_default"
+    ],
+    "pilot_stages_requiring_normal_usage_window": [
+      "canary_5",
+      "canary_20",
+      "canary_50"
+    ]
+  },
+  "regular": {
+    "minimum_scenarios": 240,
+    "minimum_replicates": 3,
+    "minimum_human_reviews_per_arm": 75,
+    "minimum_double_score_fraction": 0.2,
+    "minimum_schema_validity": 0.995,
+    "minimum_semantic_validity": 0.99,
+    "minimum_forced_tool_adherence": 0.995,
+    "maximum_fallback_rate": 0.01,
+    "maximum_provider_error_margin_over_control": 0.005,
+    "maximum_critical_incidents": 0,
+    "maximum_invalid_argument_executions": 0,
+    "quality_noninferiority_margin_points": 0.15,
+    "recovery_noninferiority_margin": 0.03,
+    "flash_lite_minimum_latency_or_cost_improvement": 0.25,
+    "luna_minimum_quality_improvement_points": 0.2,
+    "luna_minimum_task_success_improvement": 0.05,
+    "luna_maximum_latency_regression": 0.15,
+    "maximum_cost_per_intervention_usd": null,
+    "planning_standard_deviation_points": 0.75,
+    "required_live_rollout_stage_weights": {
+      "dark_validation": 0.0,
+      "internal": 1.0,
+      "canary_5": 0.05,
+      "canary_20": 0.2,
+      "canary_50": 0.5
+    },
+    "required_live_rollout_stages": [
+      "dark_validation",
+      "internal",
+      "canary_5",
+      "canary_20",
+      "canary_50"
+    ],
+    "live_stages_requiring_normal_usage_window": [
+      "canary_5",
+      "canary_20",
+      "canary_50"
+    ]
+  },
+  "unresolved_owner_gates": [
+    "maximum cost per Realtime episode",
+    "maximum cost per Regular intervention",
+    "compliance owner and child-data/ZDR approval",
+    "human pedagogy reviewers and adjudicator",
+    "Phase 2 pilot power calculation, rollout attestations, and signed decision",
+    "Phase 4 live recovery sample and rollout attestations",
+    "explicit AGENTS.md model-swap approval"
+  ]
+}

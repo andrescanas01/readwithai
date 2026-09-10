@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "source": "server/data/animations/5_page_1.mp4",
+  "purpose": "Pilot audit only. The live component uses each video's native metadata, not this example's times.",
+  "width": 1280,
+  "height": 720,
+  "frames": 96,
+  "fps": 24,
+  "frameDuration": 0.041666666666666664,
+  "initialState": "ready",
+  "states": [
+    {
+      "id": "ready",
+      "hold": 0
+    },
+    {
+      "id": "ended",
+      "hold": 3.9583333333333335
+    }
+  ],
+  "segments": [
+    {
+      "id": "watch",
+      "from": "ready",
+      "to": "ended",
+      "start": 0,
+      "hold": 3.9583333333333335,
+      "endExclusive": 4,
+      "curve": {
+        "type": "constant",
+        "rate": 1
+      }
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "record_id": "replace-before-use",
+  "version": "0.0.0",
+  "status": "external_approval_pending",
+  "source_types": ["consented_child"],
+  "contains_personal_data": true,
+  "approved_purposes": [],
+  "prohibited_uses": [
+    "any upload or external processing before approval",
+    "normal application logging",
+    "repository check-in"
+  ],
+  "storage_location": "replace with approved access-controlled storage",
+  "retention_policy": "replace with approved retention and deletion schedule",
+  "allowed_providers": [],
+  "realtime_audio_evidence": "consented_child",
+  "approved_by": null,
+  "approved_at": null,
+  "notes": "Template only. The runners reject this status for external execution."
+}

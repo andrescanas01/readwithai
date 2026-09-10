@@ -1,0 +1,24 @@
+subject_count: 6
+subjects:
+  - identity: StoryQuest open-book portal emblem whose lifted pages form a crown around warm story-light
+  - identity: Athena portrait medallion with a curious young reader, violet hood, glowing book, and gold-violet enamel rim
+  - identity: Mastered Words relic built around a star gem, open pages, teal enamel, plum edging, and gold filigree
+  - identity: Bespoke functional icon family drawn as small enamel story artifacts rather than generic outline symbols
+  - identity: A luminous narrative trail that travels from story creation toward mastered-word progress
+  - identity: Story cards whose progress, status, and invitation to continue read as one connected journey
+style: more beautiful, more unique, and more elegant; a living illustrated storybook with restrained magical detail
+motion_intent: Reward exploration and clarify reading progress through a pointer-guided story-light, semantic icon reactions, and quiet layered entrances.
+background_owner: page
+scene: null
+driver: pointer
+input_semantics: continuous
+time_control: scrub
+navigation: none
+clip_continuity: independent
+continuity:
+  - Plum ink outlines, teal guidance, violet imagination, and warm gold achievement remain consistent.
+  - The three generated focal artifacts share gouache texture, polished enamel depth, and clean transparent silhouettes.
+  - Functional meaning and visible text never depend on animation.
+  - The hero illustration remains the dominant narrative artwork.
+  - Motion remains calm enough for a child to read surrounding text.
+destination: Authenticated home page hero, navigation, story cards, and quick actions; desktop, tablet, and mobile; functional icons from 13px to 32px, brand emblem up to 88px, Athena medallion up to 64px, and mastery relic up to 104px.

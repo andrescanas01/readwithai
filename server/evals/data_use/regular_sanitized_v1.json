@@ -1,0 +1,24 @@
+{
+  "record_id": "regular-sanitized-v1",
+  "version": "1.0.0",
+  "status": "engineering_approved_synthetic",
+  "source_types": ["synthetic"],
+  "contains_personal_data": false,
+  "approved_purposes": [
+    "offline structured-decision contract evaluation",
+    "controlled external model benchmark after explicit cost acknowledgement",
+    "blinded human review of sanitized outputs"
+  ],
+  "prohibited_uses": [
+    "claiming child-learning efficacy",
+    "mixing production transcripts into benchmark outputs",
+    "production model promotion without explicit model-swap approval"
+  ],
+  "storage_location": "repository manifests plus explicitly selected controlled run output",
+  "retention_policy": "Sanitized synthetic scenarios may be retained with the repository; external responses follow the project evaluation retention policy.",
+  "allowed_providers": ["OpenAI", "Google Gemini"],
+  "realtime_audio_evidence": "not_applicable",
+  "approved_by": "ReadWithAI engineering synthetic-data policy",
+  "approved_at": "2026-07-31T23:59:00Z",
+  "notes": "This record covers only authored synthetic/sanitized inputs and is not approval for shadow child traffic."
+}

@@ -1,0 +1,33 @@
+# Node
+node_modules/
+client/dist/
+
+# Python
+server/.venv/
+__pycache__/
+*.egg-info/
+/server/build/
+.pytest_cache/
+.ruff_cache/
+
+# Runtime data
+server/data/
+
+# Environment
+*.env
+.env*
+!.env.example
+
+# Local diagnostics and generated reports
+/tmp/
+/output/
+test-results/
+playwright-report/
+coverage/
+*.log
+
+# macOS
+.DS_Store
+
+*storybook.log
+storybook-static

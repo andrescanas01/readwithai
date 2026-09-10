@@ -1,0 +1,24 @@
+{
+  "record_id": "realtime-synthetic-v1",
+  "version": "1.0.0",
+  "status": "engineering_approved_synthetic",
+  "source_types": ["synthetic"],
+  "contains_personal_data": false,
+  "approved_purposes": [
+    "protocol contract validation",
+    "generated PCM transport validation",
+    "controlled external model evaluation after explicit cost acknowledgement"
+  ],
+  "prohibited_uses": [
+    "claiming child-learning efficacy",
+    "adding child recordings under this record",
+    "production model promotion without human review and compliance approval"
+  ],
+  "storage_location": "repository manifests plus explicitly selected controlled run output",
+  "retention_policy": "Synthetic text and generated PCM may be retained with the repository; external responses follow the project evaluation retention policy.",
+  "allowed_providers": ["OpenAI"],
+  "realtime_audio_evidence": "transport_only",
+  "approved_by": "ReadWithAI engineering synthetic-data policy",
+  "approved_at": "2026-07-31T23:59:00Z",
+  "notes": "This is engineering approval for content containing no personal data, not child-data or pilot approval."
+}

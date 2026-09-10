@@ -1,0 +1,316 @@
+{
+  "_description": "Common morphemes (prefixes, suffixes, roots) for morphological awareness teaching. Kid-friendly meanings included.",
+
+  "prefixes": {
+    "un-": {
+      "meaning": "not",
+      "kid_friendly": "means 'not' or 'the opposite'",
+      "examples": ["unhappy", "unkind", "unfair", "unlock", "untie", "unable", "unclear", "unsafe", "unwell", "unwrap"]
+    },
+    "re-": {
+      "meaning": "again",
+      "kid_friendly": "means 'again' or 'back'",
+      "examples": ["redo", "rewrite", "replay", "reread", "remake", "retell", "return", "rebuild", "refill", "restart"]
+    },
+    "pre-": {
+      "meaning": "before",
+      "kid_friendly": "means 'before'",
+      "examples": ["preview", "prepare", "preheat", "preschool", "prefix", "pregame", "pretest", "preorder"]
+    },
+    "dis-": {
+      "meaning": "not or opposite",
+      "kid_friendly": "means 'not' or 'the opposite'",
+      "examples": ["disagree", "disappear", "dislike", "disconnect", "dishonest", "disobey", "discomfort", "discount"]
+    },
+    "mis-": {
+      "meaning": "wrongly",
+      "kid_friendly": "means 'wrongly' or 'badly'",
+      "examples": ["mistake", "misread", "misspell", "misplace", "misbehave", "misunderstand", "mislead", "miscount"]
+    },
+    "in-": {
+      "meaning": "not",
+      "kid_friendly": "means 'not'",
+      "examples": ["incomplete", "incorrect", "invisible", "inactive", "insane", "indirect"]
+    },
+    "im-": {
+      "meaning": "not",
+      "kid_friendly": "means 'not' (used before m, p, b)",
+      "examples": ["impossible", "impatient", "imperfect", "impolite", "immature", "improper"]
+    },
+    "over-": {
+      "meaning": "too much",
+      "kid_friendly": "means 'too much' or 'above'",
+      "examples": ["overeat", "overflow", "overlook", "overnight", "overcome", "overdue", "overgrow"]
+    },
+    "under-": {
+      "meaning": "below or too little",
+      "kid_friendly": "means 'under' or 'not enough'",
+      "examples": ["understand", "underwater", "underground", "underline", "underpaid", "underdog"]
+    },
+    "super-": {
+      "meaning": "above or very",
+      "kid_friendly": "means 'super' or 'very big'",
+      "examples": ["superhero", "superstar", "superman", "supermarket", "supernatural"]
+    },
+    "bi-": {
+      "meaning": "two",
+      "kid_friendly": "means 'two'",
+      "examples": ["bicycle", "biweekly", "bilingual", "binoculars"]
+    },
+    "tri-": {
+      "meaning": "three",
+      "kid_friendly": "means 'three'",
+      "examples": ["triangle", "tricycle", "tripod", "triple", "triplet"]
+    },
+    "mid-": {
+      "meaning": "middle",
+      "kid_friendly": "means 'middle'",
+      "examples": ["midnight", "midday", "midway", "midpoint", "midterm"]
+    },
+    "non-": {
+      "meaning": "not",
+      "kid_friendly": "means 'not'",
+      "examples": ["nonfiction", "nonprofit", "nonstop", "nonsense", "nonliving"]
+    },
+    "anti-": {
+      "meaning": "against",
+      "kid_friendly": "means 'against' or 'opposite'",
+      "examples": ["antifreeze", "antivirus", "antisocial"]
+    },
+    "auto-": {
+      "meaning": "self",
+      "kid_friendly": "means 'self' or 'by itself'",
+      "examples": ["automatic", "automobile", "autograph", "autopilot"]
+    },
+    "sub-": {
+      "meaning": "under",
+      "kid_friendly": "means 'under' or 'below'",
+      "examples": ["submarine", "subway", "subtract", "subject", "subzero"]
+    },
+    "trans-": {
+      "meaning": "across",
+      "kid_friendly": "means 'across' or 'through'",
+      "examples": ["transport", "transform", "transfer", "translate"]
+    }
+  },
+
+  "suffixes": {
+    "-ing": {
+      "meaning": "doing (present)",
+      "kid_friendly": "means 'doing it right now'",
+      "type": "verb",
+      "examples": ["running", "jumping", "reading", "playing", "singing", "walking", "talking", "eating"]
+    },
+    "-ed": {
+      "meaning": "past tense",
+      "kid_friendly": "means 'already happened'",
+      "type": "verb",
+      "examples": ["walked", "talked", "played", "jumped", "looked", "helped", "wanted", "started"]
+    },
+    "-er": {
+      "meaning": "one who does or more",
+      "kid_friendly": "means 'someone who does it' or 'more'",
+      "type": "noun/comparative",
+      "examples": ["teacher", "reader", "player", "worker", "faster", "bigger", "smaller", "taller"]
+    },
+    "-est": {
+      "meaning": "most",
+      "kid_friendly": "means 'the most'",
+      "type": "superlative",
+      "examples": ["fastest", "biggest", "smallest", "tallest", "brightest", "longest", "strongest"]
+    },
+    "-ly": {
+      "meaning": "how something is done",
+      "kid_friendly": "tells us 'how' something is done",
+      "type": "adverb",
+      "examples": ["quickly", "slowly", "happily", "sadly", "gently", "kindly", "quietly", "loudly", "carefully"]
+    },
+    "-ful": {
+      "meaning": "full of",
+      "kid_friendly": "means 'full of'",
+      "type": "adjective",
+      "examples": ["helpful", "careful", "beautiful", "wonderful", "colorful", "thankful", "hopeful", "peaceful"]
+    },
+    "-less": {
+      "meaning": "without",
+      "kid_friendly": "means 'without'",
+      "type": "adjective",
+      "examples": ["helpless", "careless", "hopeless", "fearless", "endless", "useless", "homeless", "sleepless"]
+    },
+    "-ness": {
+      "meaning": "state of being",
+      "kid_friendly": "means 'the state of being'",
+      "type": "noun",
+      "examples": ["happiness", "sadness", "kindness", "darkness", "goodness", "weakness", "illness", "fairness"]
+    },
+    "-ment": {
+      "meaning": "action or result",
+      "kid_friendly": "means 'the thing that happens'",
+      "type": "noun",
+      "examples": ["movement", "enjoyment", "excitement", "amazement", "treatment", "payment", "agreement"]
+    },
+    "-tion": {
+      "meaning": "action or state",
+      "kid_friendly": "means 'the action of doing something' - always says 'shun'",
+      "type": "noun",
+      "pronunciation": "shun",
+      "examples": ["action", "fiction", "nation", "station", "vacation", "motion", "caution", "mention"]
+    },
+    "-sion": {
+      "meaning": "action or state",
+      "kid_friendly": "means 'the action' - sounds like 'zhun' or 'shun'",
+      "type": "noun",
+      "examples": ["mission", "vision", "decision", "television", "explosion", "confusion"]
+    },
+    "-able": {
+      "meaning": "can be done",
+      "kid_friendly": "means 'can be done'",
+      "type": "adjective",
+      "examples": ["readable", "lovable", "breakable", "washable", "comfortable", "enjoyable", "reasonable"]
+    },
+    "-ible": {
+      "meaning": "can be done",
+      "kid_friendly": "means 'can be done' - just like -able!",
+      "type": "adjective",
+      "examples": ["possible", "visible", "terrible", "horrible", "incredible", "flexible"]
+    },
+    "-ous": {
+      "meaning": "full of",
+      "kid_friendly": "means 'full of'",
+      "type": "adjective",
+      "examples": ["famous", "dangerous", "nervous", "curious", "serious", "delicious", "jealous"]
+    },
+    "-ive": {
+      "meaning": "having the quality of",
+      "kid_friendly": "means 'having that quality'",
+      "type": "adjective",
+      "examples": ["active", "creative", "attractive", "expensive", "impressive", "massive"]
+    },
+    "-y": {
+      "meaning": "having the quality of",
+      "kid_friendly": "means 'like that' or 'full of'",
+      "type": "adjective",
+      "examples": ["sunny", "funny", "rainy", "windy", "cloudy", "dirty", "messy", "lucky", "happy"]
+    },
+    "-en": {
+      "meaning": "made of or to make",
+      "kid_friendly": "means 'made of' or 'to make'",
+      "type": "verb/adjective",
+      "examples": ["wooden", "golden", "broken", "frozen", "frighten", "soften", "harden", "darken"]
+    },
+    "-ist": {
+      "meaning": "one who practices",
+      "kid_friendly": "means 'a person who does this'",
+      "type": "noun",
+      "examples": ["artist", "scientist", "dentist", "pianist", "guitarist", "violinist"]
+    },
+    "-or": {
+      "meaning": "one who does",
+      "kid_friendly": "means 'someone who does it'",
+      "type": "noun",
+      "examples": ["actor", "doctor", "inventor", "visitor", "editor", "sailor", "instructor"]
+    },
+    "-s/-es": {
+      "meaning": "plural (more than one)",
+      "kid_friendly": "means 'more than one'",
+      "type": "noun",
+      "examples": ["cats", "dogs", "boxes", "dishes", "buses", "foxes", "wishes"]
+    },
+    "-'s": {
+      "meaning": "possession (belongs to)",
+      "kid_friendly": "means 'belongs to'",
+      "type": "possessive",
+      "examples": ["dog's", "cat's", "mom's", "dad's", "friend's"]
+    }
+  },
+
+  "common_roots": {
+    "port": {
+      "meaning": "carry",
+      "examples": ["transport", "import", "export", "report", "support", "portable"]
+    },
+    "form": {
+      "meaning": "shape",
+      "examples": ["transform", "inform", "reform", "uniform", "conform"]
+    },
+    "dict": {
+      "meaning": "say or speak",
+      "examples": ["predict", "dictate", "dictionary", "contradict"]
+    },
+    "rupt": {
+      "meaning": "break",
+      "examples": ["rupt", "erupt", "interrupt", "corrupt", "disrupt"]
+    },
+    "struct": {
+      "meaning": "build",
+      "examples": ["construct", "instruct", "destroy", "structure"]
+    },
+    "graph": {
+      "meaning": "write or draw",
+      "examples": ["autograph", "photograph", "paragraph", "graphic"]
+    },
+    "phon": {
+      "meaning": "sound",
+      "examples": ["phone", "phonics", "microphone", "headphones"]
+    },
+    "scope": {
+      "meaning": "see or watch",
+      "examples": ["telescope", "microscope", "horoscope"]
+    },
+    "bio": {
+      "meaning": "life",
+      "examples": ["biology", "biography", "antibiotic"]
+    },
+    "geo": {
+      "meaning": "earth",
+      "examples": ["geography", "geology", "geometry"]
+    },
+    "hydro": {
+      "meaning": "water",
+      "examples": ["hydrate", "hydroplane", "hydrogen"]
+    },
+    "therm": {
+      "meaning": "heat",
+      "examples": ["thermometer", "thermos", "thermal"]
+    },
+    "cycle": {
+      "meaning": "circle or wheel",
+      "examples": ["bicycle", "tricycle", "recycle", "motorcycle"]
+    }
+  },
+
+  "compound_word_parts": {
+    "_description": "Common words that combine to form compound words",
+    "sun": ["sunlight", "sunshine", "sunflower", "sunset", "sunrise", "sunburn"],
+    "moon": ["moonlight", "moonshine", "moonbeam"],
+    "rain": ["rainbow", "raincoat", "raindrop", "rainfall", "rainforest"],
+    "snow": ["snowflake", "snowman", "snowball", "snowstorm"],
+    "water": ["waterfall", "watermelon", "waterproof", "underwater"],
+    "air": ["airplane", "airport", "airmail"],
+    "fire": ["firefighter", "firefly", "fireplace", "firework", "fireman"],
+    "book": ["bookmark", "bookshelf", "bookstore", "bookworm", "notebook"],
+    "bed": ["bedroom", "bedtime", "bedspread"],
+    "day": ["daytime", "birthday", "today", "everyday", "daylight", "daydream"],
+    "night": ["nighttime", "nightmare", "tonight", "midnight"],
+    "play": ["playground", "playmate", "playful", "playtime"],
+    "out": ["outside", "outdoor", "outfit", "outcome", "outfield"],
+    "in": ["inside", "indoor", "into", "input"],
+    "some": ["something", "someone", "sometime", "somewhere", "somehow"],
+    "any": ["anything", "anyone", "anytime", "anywhere", "anyway"],
+    "every": ["everything", "everyone", "everyday", "everywhere"],
+    "no": ["nothing", "nobody", "nowhere", "none"],
+    "sea": ["seashell", "seashore", "seafood", "seaweed"],
+    "butter": ["butterfly", "buttercup", "buttermilk"],
+    "cup": ["cupcake", "cupboard", "teacup"],
+    "lady": ["ladybug", "ladybird"],
+    "foot": ["football", "footprint", "footstep"],
+    "base": ["baseball", "basketball", "basement"],
+    "tooth": ["toothbrush", "toothpaste", "toothpick"],
+    "eye": ["eyeball", "eyelash", "eyebrow"],
+    "life": ["lifetime", "lifeguard", "lifestyle"],
+    "hand": ["handshake", "handful", "handwriting"],
+    "head": ["headache", "headline", "headlight"],
+    "heart": ["heartbeat", "heartbreak", "heartfelt"],
+    "key": ["keyboard", "keyhole", "keynote"]
+  }
+}
