@@ -1,6 +1,5 @@
 """Tests for story generation and vocabulary validation."""
 
-import pytest
 
 
 class TestTokenization:
@@ -26,7 +25,7 @@ class TestTokenization:
         text = "The CAT SAT on The Mat"
         words = tokenize_story(text)
 
-        assert all(w.islower() for w in words)
+        assert words == ["the", "cat", "sat", "on", "the", "mat"]
 
     def test_tokenize_removes_punctuation(self, test_db):
         """Test that punctuation is removed."""
@@ -42,14 +41,13 @@ class TestTokenization:
         assert "?" not in "".join(words)
 
     def test_tokenize_preserves_contractions(self, test_db):
-        """Test that contractions are handled."""
+        """Test that internal apostrophes are preserved in contractions."""
         from app.story_generator import tokenize_story
 
         text = "I can't don't won't"
         words = tokenize_story(text)
 
-        # Contractions might be split or kept whole depending on implementation
-        assert len(words) > 0
+        assert words == ["i", "can't", "don't", "won't"]
 
 
 class TestVocabularyValidation:
@@ -83,7 +81,7 @@ class TestVocabularyValidation:
         )
 
         assert is_valid is False
-        assert "and" in violations or "elephant" in violations or "play" in violations
+        assert set(violations) == {"and", "elephant", "play"}
 
     def test_articles_always_allowed(self, test_db):
         """Test that articles (a, an, the) are always allowed."""
@@ -97,10 +95,8 @@ class TestVocabularyValidation:
             story, known_words, new_words, max_new_words=5
         )
 
-        # 'a', 'an', 'the' should not cause violations
-        assert "a" not in violations
-        assert "an" not in violations
-        assert "the" not in violations
+        assert is_valid is True
+        assert violations == []
 
     def test_too_many_new_words(self, test_db):
         """Test validation catches too many new words."""
@@ -130,6 +126,7 @@ class TestVocabularyValidation:
         )
 
         assert is_valid is True
+        assert violations == []
 
 
 class TestPromptBuilding:
@@ -152,8 +149,8 @@ class TestPromptBuilding:
 
         prompt = build_story_prompt(["cat"])
 
-        assert "ONLY use words" in prompt or "approved list" in prompt
-        assert "NEW words" in prompt.upper() or "new words" in prompt
+        assert "ONLY use words from this approved list: cat" in prompt
+        assert "You may add UP TO 5 new simple words" in prompt
         assert "TITLE:" in prompt
         assert "STORY:" in prompt
 
@@ -201,6 +198,6 @@ The cat sat."""
 
         title, content, new_words = parse_llm_response(response)
 
-        # Should return something rather than crashing
-        assert len(content) > 0
-        assert isinstance(new_words, list)
+        assert title == "A Reading Adventure"
+        assert content == response
+        assert new_words == []

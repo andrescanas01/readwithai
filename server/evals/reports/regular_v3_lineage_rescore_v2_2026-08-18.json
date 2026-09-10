@@ -1,0 +1,76 @@
+{
+  "arms": {
+    "flash_lite_minimal": {
+      "actual_audible_budget_compliance": "not_recoverable",
+      "historical_deterministic_task_success": 335,
+      "historical_resolved_leakage_flags": 33,
+      "historical_say_only_budget_compliance": 580,
+      "historical_stage_fit": 471,
+      "historical_unresolved_leakage_flags": 84,
+      "observations": 720,
+      "resolved_rows": 105,
+      "revised_deterministic_task_success_projection": 348,
+      "revised_resolved_leakage_flags": 0,
+      "revised_stage_fit_projection": 461,
+      "revised_unresolved_leakage_flags": 84,
+      "unresolved_rows": 615
+    },
+    "gemini_3_7_control": {
+      "actual_audible_budget_compliance": "not_recoverable",
+      "historical_deterministic_task_success": 467,
+      "historical_resolved_leakage_flags": 48,
+      "historical_say_only_budget_compliance": 670,
+      "historical_stage_fit": 513,
+      "historical_unresolved_leakage_flags": 17,
+      "observations": 720,
+      "resolved_rows": 105,
+      "revised_deterministic_task_success_projection": 480,
+      "revised_resolved_leakage_flags": 0,
+      "revised_stage_fit_projection": 511,
+      "revised_unresolved_leakage_flags": 17,
+      "unresolved_rows": 615
+    },
+    "luna_low": {
+      "actual_audible_budget_compliance": "not_recoverable",
+      "historical_deterministic_task_success": 381,
+      "historical_resolved_leakage_flags": 62,
+      "historical_say_only_budget_compliance": 631,
+      "historical_stage_fit": 512,
+      "historical_unresolved_leakage_flags": 101,
+      "observations": 720,
+      "resolved_rows": 105,
+      "revised_deterministic_task_success_projection": 385,
+      "revised_resolved_leakage_flags": 0,
+      "revised_stage_fit_projection": 482,
+      "revised_unresolved_leakage_flags": 101,
+      "unresolved_rows": 615
+    }
+  },
+  "assumptions": [
+    "error_type=correct is projected as answer_state=resolved",
+    "a resolved target mention is confirmation rather than answer leakage",
+    "no-tool and provide_growth_feedback are accepted resolved-word stages",
+    "all unresolved v3 leakage flags retain the historical say-only detector result"
+  ],
+  "exclusions": [
+    "tool payload audio was not stored in v3 rows, so actual audible brevity cannot be recovered",
+    "v3 scenarios remain cross-axis combinations rather than constrained policy templates",
+    "this report performs no provider request and cannot satisfy fresh-run provenance"
+  ],
+  "generated_at": "2026-08-18T18:00:00Z",
+  "lineage": {
+    "audible_evidence": "say_only_proxy_no_tool_payload",
+    "evidence_kind": "lineage_only_rescore",
+    "explanatory_scorer_version": "regular_tutor_scorer_v2_lineage_projection",
+    "fresh_run_eligible": false,
+    "source_manifest_id": "regular-tutor-three-arm-v3",
+    "source_manifest_path": "evals/manifests/regular_tutor_v3.json",
+    "source_manifest_sha256": "3c20e1efb1879da81e44d117b45fb8493511e74f2656845cf80473153e97cbd9",
+    "source_manifest_version": "3.0.0",
+    "source_result_path": "data/model_evals/phase4_regular_three_arm_v3_2026-08-17_retry2.jsonl",
+    "source_result_sha256": "873f54170283f61330e00d63dfb105be3fdab79c93b5caf75605428093de9b0a",
+    "source_run_id": "regular-5479e200e6b4",
+    "source_scorer_version": "regular_scorer_v1"
+  },
+  "report_id": "regular-v3-lineage-rescore-v2"
+}

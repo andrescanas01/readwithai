@@ -253,27 +253,3 @@ All four features were already implemented in the existing codebase:
 - Brain mode (`TutorBrainMode`) tracks which brain is active
 
 **Note:** No code changes needed - features were pre-implemented. Marking as complete after code review verification.
-
-## 2026-01-15
-
-### Status Check: All plan.md Features Complete
-
-**Reviewed:** `plan.md` feature list (F001-F020)
-
-**Result:** All 20 features have `"passes": true`. No pending tasks remain in the current plan.
-
-**New work created this session:**
-- Created `asr_improvement_plan.md` - detailed ASR improvement plan based on three-perspective analysis:
-  1. Performance & Isolation perspective
-  2. Accuracy & Signal Quality perspective
-  3. User Experience & Sensitivity perspective
-
-**Key recommendations from ASR analysis:**
-- Increase context window from 3s to 5s (quick win)
-- Fix FFmpeg lowpass from 8000Hz to 10000Hz
-- Add pre-onset audio buffering
-- Implement progressive forgiveness during tutoring episodes
-- DO NOT create separate ASR buffer (adds complexity without benefit)
-- DO NOT lower base match threshold below 0.75
-
-**Next steps:** If ASR improvements are desired, the tasks from `asr_improvement_plan.md` could be added to `plan.md` for iterative implementation.

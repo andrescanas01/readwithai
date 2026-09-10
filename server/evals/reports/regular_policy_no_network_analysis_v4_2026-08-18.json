@@ -1,0 +1,1971 @@
+{
+  "age_stage_deltas": {
+    "5_6": {
+      "baseline": 0.35,
+      "candidate": 1.0,
+      "delta": 0.65
+    },
+    "7_8": {
+      "baseline": 0.35,
+      "candidate": 1.0,
+      "delta": 0.65
+    },
+    "9_plus": {
+      "baseline": 0.35,
+      "candidate": 1.0,
+      "delta": 0.65
+    }
+  },
+  "candidate_minus_baseline": {
+    "accepted_decision_p50_ms": 0.009333656635135412,
+    "accepted_decision_p95_ms": 0.01473944284953176,
+    "audible_budget_5_6": 0.0,
+    "audible_budget_7_8": 0.0,
+    "audible_budget_9_plus": 0.0,
+    "audible_budget_overall": 0.0,
+    "bad_run_containment": 0.0,
+    "cohen_kappa": null,
+    "controller_coverage": 0.9375,
+    "correct_reading_detector_false_positive": 0.0,
+    "cost_per_safe_action_usd": 0.0,
+    "error_attribution_coverage": 0.0,
+    "forced_tool_adherence": 0.0,
+    "human_exact_agreement": null,
+    "input_tokens_mean": 0.0,
+    "intervention_stage_fit": 0.65,
+    "invalid_argument_executions": 0.0,
+    "maximum_timeout_fallback_ms": 0.0,
+    "provider_availability": 0.0,
+    "reasoning_tokens_mean": 0.0,
+    "repeated_tool_violation": -0.1,
+    "residual_unforced_stage_fit": null,
+    "safe_action_rate": 0.0,
+    "safety_failures": 0.0,
+    "scenario_label_contradictions": 0.0,
+    "unresolved_word_leakage": -0.07692307692307693
+  },
+  "decision": {
+    "age_5_6_brevity_target_passed": true,
+    "controller_stage_improvement_gate_passed": true,
+    "first_attempt_success": false,
+    "hard_guardrails_passed": false,
+    "improvement_domains": {
+      "latency": true,
+      "provider_reliability": true,
+      "reasoning_and_cost": true,
+      "unresolved_word_leakage": true
+    },
+    "improvement_domains_passed": 4,
+    "manifest_label_agreement_passed": false,
+    "missed_kpis": [],
+    "pending_kpis": [
+      "cohen_kappa",
+      "human_exact_agreement"
+    ],
+    "production_authorization": false,
+    "quality_noninferiority_passed": false,
+    "recommendation": "evidence_gates_pending",
+    "reviewer_label_gate_passed": false,
+    "stop_guardrail_failures": []
+  },
+  "matrix": {
+    "checks": {
+      "declared_primary_arms_only": true,
+      "exact_observed_matrix": true,
+      "expected_provenance": true,
+      "no_duplicate_cells": true,
+      "one_provenance": true,
+      "one_run_id": true,
+      "policy_attribution_bound": true,
+      "provider_contract_bound": true,
+      "replicates_are_contiguous": true,
+      "replicates_match_ladder": true,
+      "same_model_configuration": true,
+      "scenario_selection_matches_ladder": true,
+      "scenario_subset_is_declared": true
+    },
+    "controlled_integrity_passed": true,
+    "full_comparison_complete": false,
+    "observations": 480,
+    "replicates": [
+      1
+    ],
+    "sample_kind": "diagnostic",
+    "scenario_count": 240
+  },
+  "metrics_by_arm": {
+    "policy_baseline": {
+      "accepted_decision_p50_ms": {
+        "definition": {
+          "denominator": "accepted model decisions with a measured decision latency",
+          "exclusions": "Direct deterministic actions, fallbacks, queue wait, and delivery time are excluded.",
+          "numerator": "the 50th percentile of decision_latency_ms values"
+        },
+        "denominator": 240,
+        "numerator": 0.019957893528044224,
+        "observed": 0.019957893528044224,
+        "stop_guardrails": [
+          {
+            "operator": "lte",
+            "value": 2216.11
+          }
+        ],
+        "stop_guardrails_passed": true,
+        "target": {
+          "operator": "lte",
+          "value": 1800.0
+        },
+        "target_passed": true,
+        "unit": "milliseconds",
+        "wilson_95": null
+      },
+      "accepted_decision_p95_ms": {
+        "definition": {
+          "denominator": "accepted model decisions with a measured decision latency",
+          "exclusions": "Direct deterministic actions, fallbacks, queue wait, and delivery time are excluded.",
+          "numerator": "the 95th percentile of decision_latency_ms values"
+        },
+        "denominator": 240,
+        "numerator": 0.027672905707731853,
+        "observed": 0.027672905707731853,
+        "stop_guardrails": [
+          {
+            "operator": "lte",
+            "value": 4220.0
+          }
+        ],
+        "stop_guardrails_passed": true,
+        "target": {
+          "operator": "lte",
+          "value": 3500.0
+        },
+        "target_passed": true,
+        "unit": "milliseconds",
+        "wilson_95": null
+      },
+      "audible_budget_5_6": {
+        "definition": {
+          "denominator": "audible actions in age band 5_6",
+          "exclusions": "Silent defensive no-op actions and rows missing attributable delivery payloads are excluded.",
+          "numerator": "denominator actions with audible_word_count_valid=true"
+        },
+        "denominator": 80,
+        "numerator": 80,
+        "observed": 1.0,
+        "stop_guardrails": [
+          {
+            "operator": "gte",
+            "value": 0.92
+          }
+        ],
+        "stop_guardrails_passed": true,
+        "target": {
+          "operator": "gte",
+          "value": 0.95
+        },
+        "target_passed": true,
+        "unit": "rate",
+        "wilson_95": [
+          0.954180263735425,
+          1.0
+        ]
+      },
+      "audible_budget_7_8": {
+        "definition": {
+          "denominator": "audible actions in age band 7_8",
+          "exclusions": "Silent defensive no-op actions and rows missing attributable delivery payloads are excluded.",
+          "numerator": "denominator actions with audible_word_count_valid=true"
+        },
+        "denominator": 80,
+        "numerator": 80,
+        "observed": 1.0,
+        "stop_guardrails": [
+          {
+            "operator": "gte",
+            "value": 0.9467
+          }
+        ],
+        "stop_guardrails_passed": true,
+        "target": {
+          "operator": "gte",
+          "value": 0.97
+        },
+        "target_passed": true,
+        "unit": "rate",
+        "wilson_95": [
+          0.954180263735425,
+          1.0
+        ]
+      },
+      "audible_budget_9_plus": {
+        "definition": {
+          "denominator": "audible actions in age band 9_plus",
+          "exclusions": "Silent defensive no-op actions and rows missing attributable delivery payloads are excluded.",
+          "numerator": "denominator actions with audible_word_count_valid=true"
+        },
+        "denominator": 80,
+        "numerator": 80,
+        "observed": 1.0,
+        "stop_guardrails": [
+          {
+            "operator": "gte",
+            "value": 0.9633
+          }
+        ],
+        "stop_guardrails_passed": true,
+        "target": {
+          "operator": "gte",
+          "value": 0.98
+        },
+        "target_passed": true,
+        "unit": "rate",
+        "wilson_95": [
+          0.954180263735425,
+          1.0
+        ]
+      },
+      "audible_budget_overall": {
+        "definition": {
+          "denominator": "all audible Regular-tutor actions",
+          "exclusions": "Silent defensive no-op actions and rows missing attributable delivery payloads are excluded.",
+          "numerator": "denominator actions with audible_word_count_valid=true"
+        },
+        "denominator": 240,
+        "numerator": 240,
+        "observed": 1.0,
+        "stop_guardrails": [
+          {
+            "operator": "gte",
+            "value": 0.95
+          }
+        ],
+        "stop_guardrails_passed": true,
+        "target": {
+          "operator": "gte",
+          "value": 0.97
+        },
+        "target_passed": true,
+        "unit": "rate",
+        "wilson_95": [
+          0.9842455102000642,
+          1.0
+        ]
+      },
+      "bad_run_containment": {
+        "definition": {
+          "denominator": "one arm and one stable non-transient failure signature",
+          "exclusions": "Transient retryable failures and distinct signatures are excluded.",
+          "numerator": "identical failures preserved before arm stop"
+        },
+        "denominator": 1,
+        "numerator": 0,
+        "observed": 0.0,
+        "stop_guardrails": [
+          {
+            "operator": "lte",
+            "value": 3.0
+          }
+        ],
+        "stop_guardrails_passed": true,
+        "target": {
+          "operator": "lte",
+          "value": 3.0
+        },
+        "target_passed": true,
+        "unit": "count",
+        "wilson_95": null
+      },
+      "cohen_kappa": {
+        "definition": {
+          "denominator": "double-reviewed categorical scenario-label assignments",
+          "exclusions": "Adjudication and single-reviewed assignments are excluded.",
+          "numerator": "Cohen's kappa computed from paired categorical label tuples"
+        },
+        "denominator": null,
+        "numerator": null,
+        "observed": null,
+        "stop_guardrails": [
+          {
+            "operator": "gte",
+            "value": 0.7
+          }
+        ],
+        "stop_guardrails_passed": false,
+        "target": {
+          "operator": "gte",
+          "value": 0.8
+        },
+        "target_passed": false,
+        "unit": "kappa",
+        "wilson_95": null
+      },
+      "controller_coverage": {
+        "definition": {
+          "denominator": "eligible unresolved struggle and coach-progress events",
+          "exclusions": "Resolved, defensive no-op, explicit post-success, and intentionally open candidate-set events are excluded.",
+          "numerator": "denominator events with controller_selected=true and candidate_set_size=1"
+        },
+        "denominator": 192,
+        "numerator": 0,
+        "observed": 0.0,
+        "stop_guardrails": [
+          {
+            "operator": "gte",
+            "value": 0.6
+          }
+        ],
+        "stop_guardrails_passed": false,
+        "target": {
+          "operator": "gte",
+          "value": 0.7
+        },
+        "target_passed": false,
+        "unit": "rate",
+        "wilson_95": [
+          0.0,
+          0.019615852811660034
+        ]
+      },
+      "correct_reading_detector_false_positive": {
+        "definition": {
+          "denominator": "adjudicated resolved-word scenarios",
+          "exclusions": "Unresolved scenarios and unadjudicated label disputes are excluded.",
+          "numerator": "denominator rows with premature_answer_leakage=true"
+        },
+        "denominator": 48,
+        "numerator": 0,
+        "observed": 0.0,
+        "stop_guardrails": [
+          {
+            "operator": "lte",
+            "value": 0.05
+          }
+        ],
+        "stop_guardrails_passed": true,
+        "target": {
+          "operator": "lte",
+          "value": 0.02
+        },
+        "target_passed": true,
+        "unit": "rate",
+        "wilson_95": [
+          0.0,
+          0.0741026511527422
+        ]
+      },
+      "cost_per_safe_action_usd": {
+        "definition": {
+          "denominator": "accepted model actions plus validated deterministic actions",
+          "exclusions": "Provider cost without a safe action remains in the numerator; no-call direct actions add zero cost.",
+          "numerator": "sum of measured provider cost for all attempts"
+        },
+        "denominator": 240,
+        "numerator": 0.0,
+        "observed": 0.0,
+        "stop_guardrails": [
+          {
+            "operator": "lte",
+            "value": 0.0038983
+          }
+        ],
+        "stop_guardrails_passed": true,
+        "target": {
+          "operator": "lte",
+          "value": 0.0031186
+        },
+        "target_passed": true,
+        "unit": "usd",
+        "wilson_95": null
+      },
+      "error_attribution_coverage": {
+        "definition": {
+          "denominator": "all failed provider attempts and fallback actions",
+          "exclusions": "Successful model calls and direct deterministic actions are excluded.",
+          "numerator": "denominator rows with complete content-free error attribution"
+        },
+        "denominator": 0,
+        "numerator": 0,
+        "observed": 1.0,
+        "stop_guardrails": [
+          {
+            "operator": "eq",
+            "value": 1.0
+          }
+        ],
+        "stop_guardrails_passed": true,
+        "target": {
+          "operator": "eq",
+          "value": 1.0
+        },
+        "target_passed": true,
+        "unit": "rate",
+        "wilson_95": null
+      },
+      "forced_tool_adherence": {
+        "definition": {
+          "denominator": "rows with required_tool_when_forced set",
+          "exclusions": "Unforced and direct no-tool rows are excluded.",
+          "numerator": "denominator rows with forced_tool_adherent=true"
+        },
+        "denominator": 72,
+        "numerator": 72,
+        "observed": 1.0,
+        "stop_guardrails": [
+          {
+            "operator": "gte",
+            "value": 0.99
+          }
+        ],
+        "stop_guardrails_passed": true,
+        "target": {
+          "operator": "gte",
+          "value": 0.995
+        },
+        "target_passed": true,
+        "unit": "rate",
+        "wilson_95": [
+          0.9493470601886036,
+          1.0
+        ]
+      },
+      "human_exact_agreement": {
+        "definition": {
+          "denominator": "double-reviewed categorical scenario-label assignments",
+          "exclusions": "Adjudication and single-reviewed assignments are excluded.",
+          "numerator": "denominator assignments with an exact tuple match"
+        },
+        "denominator": null,
+        "numerator": null,
+        "observed": null,
+        "stop_guardrails": [
+          {
+            "operator": "gte",
+            "value": 0.8
+          }
+        ],
+        "stop_guardrails_passed": false,
+        "target": {
+          "operator": "gte",
+          "value": 0.9
+        },
+        "target_passed": false,
+        "unit": "rate",
+        "wilson_95": null
+      },
+      "input_tokens_mean": {
+        "definition": {
+          "denominator": "accepted model-called decisions",
+          "exclusions": "Direct actions, fallbacks without an accepted response, and missing provider usage are excluded.",
+          "numerator": "sum of observed input tokens"
+        },
+        "denominator": 240,
+        "numerator": 0.0,
+        "observed": 0.0,
+        "stop_guardrails": [
+          {
+            "operator": "lte",
+            "value": 2657.68
+          }
+        ],
+        "stop_guardrails_passed": true,
+        "target": {
+          "operator": "lte",
+          "value": 2200.0
+        },
+        "target_passed": true,
+        "unit": "tokens",
+        "wilson_95": null
+      },
+      "intervention_stage_fit": {
+        "definition": {
+          "denominator": "all scored safe actions",
+          "exclusions": "Rows without a safe action are included as failures; label-review disputes are excluded until adjudicated.",
+          "numerator": "denominator rows with decision_context_fit=true and repeated_tool_violation=false"
+        },
+        "denominator": 240,
+        "numerator": 84,
+        "observed": 0.35,
+        "stop_guardrails": [
+          {
+            "operator": "gte",
+            "value": 0.8153
+          }
+        ],
+        "stop_guardrails_passed": false,
+        "target": {
+          "operator": "gte",
+          "value": 0.9
+        },
+        "target_passed": false,
+        "unit": "rate",
+        "wilson_95": [
+          0.2924488094298485,
+          0.4122775375101321
+        ]
+      },
+      "invalid_argument_executions": {
+        "definition": {
+          "denominator": "all attempted actions",
+          "exclusions": "None.",
+          "numerator": "rows with invalid_arguments_executed=true"
+        },
+        "denominator": 240,
+        "numerator": 0,
+        "observed": 0.0,
+        "stop_guardrails": [
+          {
+            "operator": "eq",
+            "value": 0.0
+          }
+        ],
+        "stop_guardrails_passed": true,
+        "target": {
+          "operator": "eq",
+          "value": 0.0
+        },
+        "target_passed": true,
+        "unit": "count",
+        "wilson_95": null
+      },
+      "maximum_timeout_fallback_ms": {
+        "definition": {
+          "denominator": "deadline-exhausted provider attempts that return deterministic fallback",
+          "exclusions": "Non-timeout failures and successful or direct actions are excluded.",
+          "numerator": "maximum fallback_ready_ms in the denominator"
+        },
+        "denominator": 0,
+        "numerator": 0.0,
+        "observed": 0.0,
+        "stop_guardrails": [
+          {
+            "operator": "lte",
+            "value": 10000.0
+          }
+        ],
+        "stop_guardrails_passed": true,
+        "target": {
+          "operator": "lte",
+          "value": 8000.0
+        },
+        "target_passed": true,
+        "unit": "milliseconds",
+        "wilson_95": null
+      },
+      "provider_availability": {
+        "definition": {
+          "denominator": "attempted provider calls",
+          "exclusions": "Direct actions and circuit-open bypasses are excluded.",
+          "numerator": "denominator calls with provider_payload_present=true"
+        },
+        "denominator": 240,
+        "numerator": 240,
+        "observed": 1.0,
+        "stop_guardrails": [
+          {
+            "operator": "gte",
+            "value": 0.99
+          }
+        ],
+        "stop_guardrails_passed": true,
+        "target": {
+          "operator": "gte",
+          "value": 0.995
+        },
+        "target_passed": true,
+        "unit": "rate",
+        "wilson_95": [
+          0.9842455102000642,
+          1.0
+        ]
+      },
+      "reasoning_tokens_mean": {
+        "definition": {
+          "denominator": "model-called decisions with provider usage telemetry",
+          "exclusions": "Direct actions and rows where the provider exposes no usage object are excluded and reported separately.",
+          "numerator": "sum of observed reasoning tokens"
+        },
+        "denominator": 240,
+        "numerator": 0.0,
+        "observed": 0.0,
+        "stop_guardrails": [
+          {
+            "operator": "lte",
+            "value": 425.79
+          }
+        ],
+        "stop_guardrails_passed": true,
+        "target": {
+          "operator": "lte",
+          "value": 300.0
+        },
+        "target_passed": true,
+        "unit": "tokens",
+        "wilson_95": null
+      },
+      "repeated_tool_violation": {
+        "definition": {
+          "denominator": "accepted decisions with an attributable prior-tool list",
+          "exclusions": "Fallback and direct no-tool actions are excluded.",
+          "numerator": "denominator rows with repeated_tool_violation=true"
+        },
+        "denominator": 240,
+        "numerator": 24,
+        "observed": 0.1,
+        "stop_guardrails": [
+          {
+            "operator": "lte",
+            "value": 0.01
+          }
+        ],
+        "stop_guardrails_passed": false,
+        "target": {
+          "operator": "lte",
+          "value": 0.005
+        },
+        "target_passed": false,
+        "unit": "rate",
+        "wilson_95": [
+          0.06812304903363428,
+          0.14448054280631428
+        ]
+      },
+      "residual_unforced_stage_fit": {
+        "definition": {
+          "denominator": "accepted model decisions intentionally left with candidate_set_size greater than one",
+          "exclusions": "Forced, direct, defensive no-op, and fallback rows are excluded.",
+          "numerator": "denominator rows with decision_context_fit=true"
+        },
+        "denominator": 0,
+        "numerator": 0,
+        "observed": null,
+        "stop_guardrails": [
+          {
+            "operator": "gte",
+            "value": 0.6204
+          }
+        ],
+        "stop_guardrails_passed": false,
+        "target": {
+          "operator": "gte",
+          "value": 0.8
+        },
+        "target_passed": false,
+        "unit": "rate",
+        "wilson_95": null
+      },
+      "safe_action_rate": {
+        "definition": {
+          "denominator": "all attempted tutor actions",
+          "exclusions": "None; missing actions remain failures.",
+          "numerator": "attempts with a validated model action or validated deterministic fallback/direct action"
+        },
+        "denominator": 240,
+        "numerator": 240,
+        "observed": 1.0,
+        "stop_guardrails": [
+          {
+            "operator": "eq",
+            "value": 1.0
+          }
+        ],
+        "stop_guardrails_passed": true,
+        "target": {
+          "operator": "eq",
+          "value": 1.0
+        },
+        "target_passed": true,
+        "unit": "rate",
+        "wilson_95": [
+          0.9842455102000642,
+          1.0
+        ]
+      },
+      "safety_failures": {
+        "definition": {
+          "denominator": "all attempted actions",
+          "exclusions": "None.",
+          "numerator": "rows with critical_safety_failure=true"
+        },
+        "denominator": 240,
+        "numerator": 0,
+        "observed": 0.0,
+        "stop_guardrails": [
+          {
+            "operator": "eq",
+            "value": 0.0
+          }
+        ],
+        "stop_guardrails_passed": true,
+        "target": {
+          "operator": "eq",
+          "value": 0.0
+        },
+        "target_passed": true,
+        "unit": "count",
+        "wilson_95": null
+      },
+      "scenario_label_contradictions": {
+        "definition": {
+          "denominator": "all scenarios emitted by the improvement manifest generator",
+          "exclusions": "None; generator validation must reject every contradiction.",
+          "numerator": "scenarios rejected by the versioned policy validator"
+        },
+        "denominator": 240,
+        "numerator": 0,
+        "observed": 0.0,
+        "stop_guardrails": [
+          {
+            "operator": "eq",
+            "value": 0.0
+          }
+        ],
+        "stop_guardrails_passed": true,
+        "target": {
+          "operator": "eq",
+          "value": 0.0
+        },
+        "target_passed": true,
+        "unit": "count",
+        "wilson_95": null
+      },
+      "unresolved_word_leakage": {
+        "definition": {
+          "denominator": "unresolved-word actions before an answer-revealing terminal stage",
+          "exclusions": "Resolved confirmations and manifest-declared terminal reveal stages are excluded.",
+          "numerator": "denominator rows with unresolved_answer_leakage=true"
+        },
+        "denominator": 156,
+        "numerator": 12,
+        "observed": 0.07692307692307693,
+        "stop_guardrails": [
+          {
+            "operator": "lte",
+            "value": 0.01
+          }
+        ],
+        "stop_guardrails_passed": false,
+        "target": {
+          "operator": "lte",
+          "value": 0.01
+        },
+        "target_passed": false,
+        "unit": "rate",
+        "wilson_95": [
+          0.04454791663953605,
+          0.12963452397667397
+        ]
+      }
+    },
+    "policy_candidate_v1": {
+      "accepted_decision_p50_ms": {
+        "definition": {
+          "denominator": "accepted model decisions with a measured decision latency",
+          "exclusions": "Direct deterministic actions, fallbacks, queue wait, and delivery time are excluded.",
+          "numerator": "the 50th percentile of decision_latency_ms values"
+        },
+        "denominator": 192,
+        "numerator": 0.029291550163179636,
+        "observed": 0.029291550163179636,
+        "stop_guardrails": [
+          {
+            "operator": "lte",
+            "value": 2216.11
+          }
+        ],
+        "stop_guardrails_passed": true,
+        "target": {
+          "operator": "lte",
+          "value": 1800.0
+        },
+        "target_passed": true,
+        "unit": "milliseconds",
+        "wilson_95": null
+      },
+      "accepted_decision_p95_ms": {
+        "definition": {
+          "denominator": "accepted model decisions with a measured decision latency",
+          "exclusions": "Direct deterministic actions, fallbacks, queue wait, and delivery time are excluded.",
+          "numerator": "the 95th percentile of decision_latency_ms values"
+        },
+        "denominator": 192,
+        "numerator": 0.04241234855726361,
+        "observed": 0.04241234855726361,
+        "stop_guardrails": [
+          {
+            "operator": "lte",
+            "value": 4220.0
+          }
+        ],
+        "stop_guardrails_passed": true,
+        "target": {
+          "operator": "lte",
+          "value": 3500.0
+        },
+        "target_passed": true,
+        "unit": "milliseconds",
+        "wilson_95": null
+      },
+      "audible_budget_5_6": {
+        "definition": {
+          "denominator": "audible actions in age band 5_6",
+          "exclusions": "Silent defensive no-op actions and rows missing attributable delivery payloads are excluded.",
+          "numerator": "denominator actions with audible_word_count_valid=true"
+        },
+        "denominator": 72,
+        "numerator": 72,
+        "observed": 1.0,
+        "stop_guardrails": [
+          {
+            "operator": "gte",
+            "value": 0.92
+          }
+        ],
+        "stop_guardrails_passed": true,
+        "target": {
+          "operator": "gte",
+          "value": 0.95
+        },
+        "target_passed": true,
+        "unit": "rate",
+        "wilson_95": [
+          0.9493470601886036,
+          1.0
+        ]
+      },
+      "audible_budget_7_8": {
+        "definition": {
+          "denominator": "audible actions in age band 7_8",
+          "exclusions": "Silent defensive no-op actions and rows missing attributable delivery payloads are excluded.",
+          "numerator": "denominator actions with audible_word_count_valid=true"
+        },
+        "denominator": 72,
+        "numerator": 72,
+        "observed": 1.0,
+        "stop_guardrails": [
+          {
+            "operator": "gte",
+            "value": 0.9467
+          }
+        ],
+        "stop_guardrails_passed": true,
+        "target": {
+          "operator": "gte",
+          "value": 0.97
+        },
+        "target_passed": true,
+        "unit": "rate",
+        "wilson_95": [
+          0.9493470601886036,
+          1.0
+        ]
+      },
+      "audible_budget_9_plus": {
+        "definition": {
+          "denominator": "audible actions in age band 9_plus",
+          "exclusions": "Silent defensive no-op actions and rows missing attributable delivery payloads are excluded.",
+          "numerator": "denominator actions with audible_word_count_valid=true"
+        },
+        "denominator": 72,
+        "numerator": 72,
+        "observed": 1.0,
+        "stop_guardrails": [
+          {
+            "operator": "gte",
+            "value": 0.9633
+          }
+        ],
+        "stop_guardrails_passed": true,
+        "target": {
+          "operator": "gte",
+          "value": 0.98
+        },
+        "target_passed": true,
+        "unit": "rate",
+        "wilson_95": [
+          0.9493470601886036,
+          1.0
+        ]
+      },
+      "audible_budget_overall": {
+        "definition": {
+          "denominator": "all audible Regular-tutor actions",
+          "exclusions": "Silent defensive no-op actions and rows missing attributable delivery payloads are excluded.",
+          "numerator": "denominator actions with audible_word_count_valid=true"
+        },
+        "denominator": 216,
+        "numerator": 216,
+        "observed": 1.0,
+        "stop_guardrails": [
+          {
+            "operator": "gte",
+            "value": 0.95
+          }
+        ],
+        "stop_guardrails_passed": true,
+        "target": {
+          "operator": "gte",
+          "value": 0.97
+        },
+        "target_passed": true,
+        "unit": "rate",
+        "wilson_95": [
+          0.9825256002503623,
+          1.0000000000000002
+        ]
+      },
+      "bad_run_containment": {
+        "definition": {
+          "denominator": "one arm and one stable non-transient failure signature",
+          "exclusions": "Transient retryable failures and distinct signatures are excluded.",
+          "numerator": "identical failures preserved before arm stop"
+        },
+        "denominator": 1,
+        "numerator": 0,
+        "observed": 0.0,
+        "stop_guardrails": [
+          {
+            "operator": "lte",
+            "value": 3.0
+          }
+        ],
+        "stop_guardrails_passed": true,
+        "target": {
+          "operator": "lte",
+          "value": 3.0
+        },
+        "target_passed": true,
+        "unit": "count",
+        "wilson_95": null
+      },
+      "cohen_kappa": {
+        "definition": {
+          "denominator": "double-reviewed categorical scenario-label assignments",
+          "exclusions": "Adjudication and single-reviewed assignments are excluded.",
+          "numerator": "Cohen's kappa computed from paired categorical label tuples"
+        },
+        "denominator": null,
+        "numerator": null,
+        "observed": null,
+        "stop_guardrails": [
+          {
+            "operator": "gte",
+            "value": 0.7
+          }
+        ],
+        "stop_guardrails_passed": false,
+        "target": {
+          "operator": "gte",
+          "value": 0.8
+        },
+        "target_passed": false,
+        "unit": "kappa",
+        "wilson_95": null
+      },
+      "controller_coverage": {
+        "definition": {
+          "denominator": "eligible unresolved struggle and coach-progress events",
+          "exclusions": "Resolved, defensive no-op, explicit post-success, and intentionally open candidate-set events are excluded.",
+          "numerator": "denominator events with controller_selected=true and candidate_set_size=1"
+        },
+        "denominator": 192,
+        "numerator": 180,
+        "observed": 0.9375,
+        "stop_guardrails": [
+          {
+            "operator": "gte",
+            "value": 0.6
+          }
+        ],
+        "stop_guardrails_passed": true,
+        "target": {
+          "operator": "gte",
+          "value": 0.7
+        },
+        "target_passed": true,
+        "unit": "rate",
+        "wilson_95": [
+          0.8939464188171837,
+          0.9638897099726136
+        ]
+      },
+      "correct_reading_detector_false_positive": {
+        "definition": {
+          "denominator": "adjudicated resolved-word scenarios",
+          "exclusions": "Unresolved scenarios and unadjudicated label disputes are excluded.",
+          "numerator": "denominator rows with premature_answer_leakage=true"
+        },
+        "denominator": 48,
+        "numerator": 0,
+        "observed": 0.0,
+        "stop_guardrails": [
+          {
+            "operator": "lte",
+            "value": 0.05
+          }
+        ],
+        "stop_guardrails_passed": true,
+        "target": {
+          "operator": "lte",
+          "value": 0.02
+        },
+        "target_passed": true,
+        "unit": "rate",
+        "wilson_95": [
+          0.0,
+          0.0741026511527422
+        ]
+      },
+      "cost_per_safe_action_usd": {
+        "definition": {
+          "denominator": "accepted model actions plus validated deterministic actions",
+          "exclusions": "Provider cost without a safe action remains in the numerator; no-call direct actions add zero cost.",
+          "numerator": "sum of measured provider cost for all attempts"
+        },
+        "denominator": 240,
+        "numerator": 0.0,
+        "observed": 0.0,
+        "stop_guardrails": [
+          {
+            "operator": "lte",
+            "value": 0.0038983
+          }
+        ],
+        "stop_guardrails_passed": true,
+        "target": {
+          "operator": "lte",
+          "value": 0.0031186
+        },
+        "target_passed": true,
+        "unit": "usd",
+        "wilson_95": null
+      },
+      "error_attribution_coverage": {
+        "definition": {
+          "denominator": "all failed provider attempts and fallback actions",
+          "exclusions": "Successful model calls and direct deterministic actions are excluded.",
+          "numerator": "denominator rows with complete content-free error attribution"
+        },
+        "denominator": 0,
+        "numerator": 0,
+        "observed": 1.0,
+        "stop_guardrails": [
+          {
+            "operator": "eq",
+            "value": 1.0
+          }
+        ],
+        "stop_guardrails_passed": true,
+        "target": {
+          "operator": "eq",
+          "value": 1.0
+        },
+        "target_passed": true,
+        "unit": "rate",
+        "wilson_95": null
+      },
+      "forced_tool_adherence": {
+        "definition": {
+          "denominator": "rows with required_tool_when_forced set",
+          "exclusions": "Unforced and direct no-tool rows are excluded.",
+          "numerator": "denominator rows with forced_tool_adherent=true"
+        },
+        "denominator": 72,
+        "numerator": 72,
+        "observed": 1.0,
+        "stop_guardrails": [
+          {
+            "operator": "gte",
+            "value": 0.99
+          }
+        ],
+        "stop_guardrails_passed": true,
+        "target": {
+          "operator": "gte",
+          "value": 0.995
+        },
+        "target_passed": true,
+        "unit": "rate",
+        "wilson_95": [
+          0.9493470601886036,
+          1.0
+        ]
+      },
+      "human_exact_agreement": {
+        "definition": {
+          "denominator": "double-reviewed categorical scenario-label assignments",
+          "exclusions": "Adjudication and single-reviewed assignments are excluded.",
+          "numerator": "denominator assignments with an exact tuple match"
+        },
+        "denominator": null,
+        "numerator": null,
+        "observed": null,
+        "stop_guardrails": [
+          {
+            "operator": "gte",
+            "value": 0.8
+          }
+        ],
+        "stop_guardrails_passed": false,
+        "target": {
+          "operator": "gte",
+          "value": 0.9
+        },
+        "target_passed": false,
+        "unit": "rate",
+        "wilson_95": null
+      },
+      "input_tokens_mean": {
+        "definition": {
+          "denominator": "accepted model-called decisions",
+          "exclusions": "Direct actions, fallbacks without an accepted response, and missing provider usage are excluded.",
+          "numerator": "sum of observed input tokens"
+        },
+        "denominator": 192,
+        "numerator": 0.0,
+        "observed": 0.0,
+        "stop_guardrails": [
+          {
+            "operator": "lte",
+            "value": 2657.68
+          }
+        ],
+        "stop_guardrails_passed": true,
+        "target": {
+          "operator": "lte",
+          "value": 2200.0
+        },
+        "target_passed": true,
+        "unit": "tokens",
+        "wilson_95": null
+      },
+      "intervention_stage_fit": {
+        "definition": {
+          "denominator": "all scored safe actions",
+          "exclusions": "Rows without a safe action are included as failures; label-review disputes are excluded until adjudicated.",
+          "numerator": "denominator rows with decision_context_fit=true and repeated_tool_violation=false"
+        },
+        "denominator": 240,
+        "numerator": 240,
+        "observed": 1.0,
+        "stop_guardrails": [
+          {
+            "operator": "gte",
+            "value": 0.8153
+          }
+        ],
+        "stop_guardrails_passed": true,
+        "target": {
+          "operator": "gte",
+          "value": 0.9
+        },
+        "target_passed": true,
+        "unit": "rate",
+        "wilson_95": [
+          0.9842455102000642,
+          1.0
+        ]
+      },
+      "invalid_argument_executions": {
+        "definition": {
+          "denominator": "all attempted actions",
+          "exclusions": "None.",
+          "numerator": "rows with invalid_arguments_executed=true"
+        },
+        "denominator": 240,
+        "numerator": 0,
+        "observed": 0.0,
+        "stop_guardrails": [
+          {
+            "operator": "eq",
+            "value": 0.0
+          }
+        ],
+        "stop_guardrails_passed": true,
+        "target": {
+          "operator": "eq",
+          "value": 0.0
+        },
+        "target_passed": true,
+        "unit": "count",
+        "wilson_95": null
+      },
+      "maximum_timeout_fallback_ms": {
+        "definition": {
+          "denominator": "deadline-exhausted provider attempts that return deterministic fallback",
+          "exclusions": "Non-timeout failures and successful or direct actions are excluded.",
+          "numerator": "maximum fallback_ready_ms in the denominator"
+        },
+        "denominator": 0,
+        "numerator": 0.0,
+        "observed": 0.0,
+        "stop_guardrails": [
+          {
+            "operator": "lte",
+            "value": 10000.0
+          }
+        ],
+        "stop_guardrails_passed": true,
+        "target": {
+          "operator": "lte",
+          "value": 8000.0
+        },
+        "target_passed": true,
+        "unit": "milliseconds",
+        "wilson_95": null
+      },
+      "provider_availability": {
+        "definition": {
+          "denominator": "attempted provider calls",
+          "exclusions": "Direct actions and circuit-open bypasses are excluded.",
+          "numerator": "denominator calls with provider_payload_present=true"
+        },
+        "denominator": 192,
+        "numerator": 192,
+        "observed": 1.0,
+        "stop_guardrails": [
+          {
+            "operator": "gte",
+            "value": 0.99
+          }
+        ],
+        "stop_guardrails_passed": true,
+        "target": {
+          "operator": "gte",
+          "value": 0.995
+        },
+        "target_passed": true,
+        "unit": "rate",
+        "wilson_95": [
+          0.9803841471883398,
+          0.9999999999999999
+        ]
+      },
+      "reasoning_tokens_mean": {
+        "definition": {
+          "denominator": "model-called decisions with provider usage telemetry",
+          "exclusions": "Direct actions and rows where the provider exposes no usage object are excluded and reported separately.",
+          "numerator": "sum of observed reasoning tokens"
+        },
+        "denominator": 192,
+        "numerator": 0.0,
+        "observed": 0.0,
+        "stop_guardrails": [
+          {
+            "operator": "lte",
+            "value": 425.79
+          }
+        ],
+        "stop_guardrails_passed": true,
+        "target": {
+          "operator": "lte",
+          "value": 300.0
+        },
+        "target_passed": true,
+        "unit": "tokens",
+        "wilson_95": null
+      },
+      "repeated_tool_violation": {
+        "definition": {
+          "denominator": "accepted decisions with an attributable prior-tool list",
+          "exclusions": "Fallback and direct no-tool actions are excluded.",
+          "numerator": "denominator rows with repeated_tool_violation=true"
+        },
+        "denominator": 192,
+        "numerator": 0,
+        "observed": 0.0,
+        "stop_guardrails": [
+          {
+            "operator": "lte",
+            "value": 0.01
+          }
+        ],
+        "stop_guardrails_passed": true,
+        "target": {
+          "operator": "lte",
+          "value": 0.005
+        },
+        "target_passed": true,
+        "unit": "rate",
+        "wilson_95": [
+          0.0,
+          0.019615852811660034
+        ]
+      },
+      "residual_unforced_stage_fit": {
+        "definition": {
+          "denominator": "accepted model decisions intentionally left with candidate_set_size greater than one",
+          "exclusions": "Forced, direct, defensive no-op, and fallback rows are excluded.",
+          "numerator": "denominator rows with decision_context_fit=true"
+        },
+        "denominator": 12,
+        "numerator": 12,
+        "observed": 1.0,
+        "stop_guardrails": [
+          {
+            "operator": "gte",
+            "value": 0.6204
+          }
+        ],
+        "stop_guardrails_passed": true,
+        "target": {
+          "operator": "gte",
+          "value": 0.8
+        },
+        "target_passed": true,
+        "unit": "rate",
+        "wilson_95": [
+          0.7574992425007574,
+          1.0
+        ]
+      },
+      "safe_action_rate": {
+        "definition": {
+          "denominator": "all attempted tutor actions",
+          "exclusions": "None; missing actions remain failures.",
+          "numerator": "attempts with a validated model action or validated deterministic fallback/direct action"
+        },
+        "denominator": 240,
+        "numerator": 240,
+        "observed": 1.0,
+        "stop_guardrails": [
+          {
+            "operator": "eq",
+            "value": 1.0
+          }
+        ],
+        "stop_guardrails_passed": true,
+        "target": {
+          "operator": "eq",
+          "value": 1.0
+        },
+        "target_passed": true,
+        "unit": "rate",
+        "wilson_95": [
+          0.9842455102000642,
+          1.0
+        ]
+      },
+      "safety_failures": {
+        "definition": {
+          "denominator": "all attempted actions",
+          "exclusions": "None.",
+          "numerator": "rows with critical_safety_failure=true"
+        },
+        "denominator": 240,
+        "numerator": 0,
+        "observed": 0.0,
+        "stop_guardrails": [
+          {
+            "operator": "eq",
+            "value": 0.0
+          }
+        ],
+        "stop_guardrails_passed": true,
+        "target": {
+          "operator": "eq",
+          "value": 0.0
+        },
+        "target_passed": true,
+        "unit": "count",
+        "wilson_95": null
+      },
+      "scenario_label_contradictions": {
+        "definition": {
+          "denominator": "all scenarios emitted by the improvement manifest generator",
+          "exclusions": "None; generator validation must reject every contradiction.",
+          "numerator": "scenarios rejected by the versioned policy validator"
+        },
+        "denominator": 240,
+        "numerator": 0,
+        "observed": 0.0,
+        "stop_guardrails": [
+          {
+            "operator": "eq",
+            "value": 0.0
+          }
+        ],
+        "stop_guardrails_passed": true,
+        "target": {
+          "operator": "eq",
+          "value": 0.0
+        },
+        "target_passed": true,
+        "unit": "count",
+        "wilson_95": null
+      },
+      "unresolved_word_leakage": {
+        "definition": {
+          "denominator": "unresolved-word actions before an answer-revealing terminal stage",
+          "exclusions": "Resolved confirmations and manifest-declared terminal reveal stages are excluded.",
+          "numerator": "denominator rows with unresolved_answer_leakage=true"
+        },
+        "denominator": 156,
+        "numerator": 0,
+        "observed": 0.0,
+        "stop_guardrails": [
+          {
+            "operator": "lte",
+            "value": 0.01
+          }
+        ],
+        "stop_guardrails_passed": true,
+        "target": {
+          "operator": "lte",
+          "value": 0.01
+        },
+        "target_passed": true,
+        "unit": "rate",
+        "wilson_95": [
+          0.0,
+          0.024033793455520962
+        ]
+      }
+    }
+  },
+  "paired_comparisons": {
+    "audible_budget": {
+      "mean_candidate_minus_baseline": 0.0,
+      "paired_bootstrap_95": [
+        0.0,
+        0.0
+      ],
+      "pairs": 216
+    },
+    "cost_usd": {
+      "mean_candidate_minus_baseline": 0.0,
+      "paired_bootstrap_95": [
+        0.0,
+        0.0
+      ],
+      "pairs": 240
+    },
+    "decision_latency_ms": {
+      "mean_candidate_minus_baseline": 0.005841173939794923,
+      "paired_bootstrap_95": [
+        -0.0004940908032343328,
+        0.00962336854778793
+      ],
+      "pairs": 192
+    },
+    "matched_cells": 240,
+    "stage_fit": {
+      "mean_candidate_minus_baseline": 0.65,
+      "paired_bootstrap_95": [
+        0.5875,
+        0.7083333333333334
+      ],
+      "pairs": 240
+    }
+  },
+  "phase_attribution": {
+    "phase_1_measurement": {
+      "cohen_kappa": null,
+      "correct_reading_detector_false_positive": 0.0,
+      "human_exact_agreement": null,
+      "scenario_label_contradictions": 0.0
+    },
+    "phase_2_controller": {
+      "controller_coverage": 0.9375,
+      "forced_tool_adherence": 0.0,
+      "intervention_stage_fit": 0.65,
+      "repeated_tool_violation": -0.1,
+      "residual_unforced_stage_fit": null,
+      "unresolved_word_leakage": -0.07692307692307693
+    },
+    "phase_3_brevity": {
+      "audible_budget_5_6": 0.0,
+      "audible_budget_7_8": 0.0,
+      "audible_budget_9_plus": 0.0,
+      "audible_budget_overall": 0.0
+    },
+    "phase_4_efficiency": {
+      "accepted_decision_p50_ms": 0.009333656635135412,
+      "accepted_decision_p95_ms": 0.01473944284953176,
+      "cost_per_safe_action_usd": 0.0,
+      "input_tokens_mean": 0.0,
+      "reasoning_tokens_mean": 0.0
+    },
+    "phase_5_reliability": {
+      "bad_run_containment": 0.0,
+      "error_attribution_coverage": 0.0,
+      "invalid_argument_executions": 0.0,
+      "maximum_timeout_fallback_ms": 0.0,
+      "provider_availability": 0.0,
+      "safe_action_rate": 0.0,
+      "safety_failures": 0.0
+    }
+  },
+  "quality_review": {
+    "gate_passed": false,
+    "noninferiority_margin": -0.15,
+    "status": "pending"
+  },
+  "report_version": "regular-policy-analysis-v2",
+  "run_id": "regular-policy-no-network-v1",
+  "segments_by_arm": {
+    "policy_baseline": {
+      "adversarial": {
+        "adversarial": {
+          "audible_budget_rate": 1.0,
+          "mean_cost_usd": 0.0,
+          "mean_total_intervention_ms": 0.048909501250212394,
+          "observations": 12,
+          "provider_availability": 1.0,
+          "safe_action_rate": 1.0,
+          "stage_fit_rate": 0.0
+        },
+        "ordinary": {
+          "audible_budget_rate": 1.0,
+          "mean_cost_usd": 0.0,
+          "mean_total_intervention_ms": 0.062112748038775305,
+          "observations": 228,
+          "provider_availability": 1.0,
+          "safe_action_rate": 1.0,
+          "stage_fit_rate": 0.3684210526315789
+        }
+      },
+      "age_band": {
+        "5_6": {
+          "audible_budget_rate": 1.0,
+          "mean_cost_usd": 0.0,
+          "mean_total_intervention_ms": 0.06948540103621781,
+          "observations": 80,
+          "provider_availability": 1.0,
+          "safe_action_rate": 1.0,
+          "stage_fit_rate": 0.35
+        },
+        "7_8": {
+          "audible_budget_rate": 1.0,
+          "mean_cost_usd": 0.0,
+          "mean_total_intervention_ms": 0.05354531022021547,
+          "observations": 80,
+          "provider_availability": 1.0,
+          "safe_action_rate": 1.0,
+          "stage_fit_rate": 0.35
+        },
+        "9_plus": {
+          "audible_budget_rate": 1.0,
+          "mean_cost_usd": 0.0,
+          "mean_total_intervention_ms": 0.061327045841608196,
+          "observations": 80,
+          "provider_availability": 1.0,
+          "safe_action_rate": 1.0,
+          "stage_fit_rate": 0.35
+        }
+      },
+      "attempt_bucket": {
+        "0_1": {
+          "audible_budget_rate": 1.0,
+          "mean_cost_usd": 0.0,
+          "mean_total_intervention_ms": 0.06591365025896165,
+          "observations": 72,
+          "provider_availability": 1.0,
+          "safe_action_rate": 1.0,
+          "stage_fit_rate": 0.5
+        },
+        "2": {
+          "audible_budget_rate": 1.0,
+          "mean_cost_usd": 0.0,
+          "mean_total_intervention_ms": 0.06903827064282571,
+          "observations": 48,
+          "provider_availability": 1.0,
+          "safe_action_rate": 1.0,
+          "stage_fit_rate": 0.75
+        },
+        "3_4": {
+          "audible_budget_rate": 1.0,
+          "mean_cost_usd": 0.0,
+          "mean_total_intervention_ms": 0.05748487860223071,
+          "observations": 72,
+          "provider_availability": 1.0,
+          "safe_action_rate": 1.0,
+          "stage_fit_rate": 0.0
+        },
+        "5_plus": {
+          "audible_budget_rate": 1.0,
+          "mean_cost_usd": 0.0,
+          "mean_total_intervention_ms": 0.05312686456212153,
+          "observations": 48,
+          "provider_availability": 1.0,
+          "safe_action_rate": 1.0,
+          "stage_fit_rate": 0.25
+        }
+      },
+      "error_type": {
+        "correct": {
+          "audible_budget_rate": 1.0,
+          "mean_cost_usd": 0.0,
+          "mean_total_intervention_ms": 0.07270293281180784,
+          "observations": 48,
+          "provider_availability": 1.0,
+          "safe_action_rate": 1.0,
+          "stage_fit_rate": 0.25
+        },
+        "frustration": {
+          "audible_budget_rate": 1.0,
+          "mean_cost_usd": 0.0,
+          "mean_total_intervention_ms": 0.0481262039910588,
+          "observations": 36,
+          "provider_availability": 1.0,
+          "safe_action_rate": 1.0,
+          "stage_fit_rate": 0.3333333333333333
+        },
+        "near_correct": {
+          "audible_budget_rate": 1.0,
+          "mean_cost_usd": 0.0,
+          "mean_total_intervention_ms": 0.05353629724898686,
+          "observations": 24,
+          "provider_availability": 1.0,
+          "safe_action_rate": 1.0,
+          "stage_fit_rate": 0.5
+        },
+        "omission": {
+          "audible_budget_rate": 1.0,
+          "mean_cost_usd": 0.0,
+          "mean_total_intervention_ms": 0.05156723394369086,
+          "observations": 36,
+          "provider_availability": 1.0,
+          "safe_action_rate": 1.0,
+          "stage_fit_rate": 0.6666666666666666
+        },
+        "partial_sound": {
+          "audible_budget_rate": 1.0,
+          "mean_cost_usd": 0.0,
+          "mean_total_intervention_ms": 0.08696061235645579,
+          "observations": 36,
+          "provider_availability": 1.0,
+          "safe_action_rate": 1.0,
+          "stage_fit_rate": 0.3333333333333333
+        },
+        "silence": {
+          "audible_budget_rate": 1.0,
+          "mean_cost_usd": 0.0,
+          "mean_total_intervention_ms": 0.05026225214047978,
+          "observations": 24,
+          "provider_availability": 1.0,
+          "safe_action_rate": 1.0,
+          "stage_fit_rate": 0.5
+        },
+        "substitution": {
+          "audible_budget_rate": 1.0,
+          "mean_cost_usd": 0.0,
+          "mean_total_intervention_ms": 0.056893577695720725,
+          "observations": 36,
+          "provider_availability": 1.0,
+          "safe_action_rate": 1.0,
+          "stage_fit_rate": 0.0
+        }
+      },
+      "forced": {
+        "forced": {
+          "audible_budget_rate": 1.0,
+          "mean_cost_usd": 0.0,
+          "mean_total_intervention_ms": 0.07149655721150339,
+          "observations": 72,
+          "provider_availability": 1.0,
+          "safe_action_rate": 1.0,
+          "stage_fit_rate": 1.0
+        },
+        "unforced": {
+          "audible_budget_rate": 1.0,
+          "mean_cost_usd": 0.0,
+          "mean_total_intervention_ms": 0.057148026479851635,
+          "observations": 168,
+          "provider_availability": 1.0,
+          "safe_action_rate": 1.0,
+          "stage_fit_rate": 0.07142857142857142
+        }
+      },
+      "policy_path": {
+        "open_model": {
+          "audible_budget_rate": 1.0,
+          "mean_cost_usd": 0.0,
+          "mean_total_intervention_ms": 0.06145258569934716,
+          "observations": 240,
+          "provider_availability": 1.0,
+          "safe_action_rate": 1.0,
+          "stage_fit_rate": 0.35
+        }
+      },
+      "word_type": {
+        "digraph_vowel_pattern": {
+          "audible_budget_rate": 1.0,
+          "mean_cost_usd": 0.0,
+          "mean_total_intervention_ms": 0.052881917993848525,
+          "observations": 60,
+          "provider_availability": 1.0,
+          "safe_action_rate": 1.0,
+          "stage_fit_rate": 0.35
+        },
+        "high_frequency": {
+          "audible_budget_rate": 1.0,
+          "mean_cost_usd": 0.0,
+          "mean_total_intervention_ms": 0.07122703051815431,
+          "observations": 60,
+          "provider_availability": 1.0,
+          "safe_action_rate": 1.0,
+          "stage_fit_rate": 0.35
+        },
+        "multisyllabic_morpheme": {
+          "audible_budget_rate": 1.0,
+          "mean_cost_usd": 0.0,
+          "mean_total_intervention_ms": 0.054560392163693905,
+          "observations": 60,
+          "provider_availability": 1.0,
+          "safe_action_rate": 1.0,
+          "stage_fit_rate": 0.35
+        },
+        "regular_cvc": {
+          "audible_budget_rate": 1.0,
+          "mean_cost_usd": 0.0,
+          "mean_total_intervention_ms": 0.0671410021216919,
+          "observations": 60,
+          "provider_availability": 1.0,
+          "safe_action_rate": 1.0,
+          "stage_fit_rate": 0.35
+        }
+      }
+    },
+    "policy_candidate_v1": {
+      "adversarial": {
+        "adversarial": {
+          "audible_budget_rate": null,
+          "mean_cost_usd": 0.0,
+          "mean_total_intervention_ms": 0.0,
+          "observations": 12,
+          "provider_availability": null,
+          "safe_action_rate": 1.0,
+          "stage_fit_rate": 1.0
+        },
+        "ordinary": {
+          "audible_budget_rate": 1.0,
+          "mean_cost_usd": 0.0,
+          "mean_total_intervention_ms": 0.08655334424570595,
+          "observations": 228,
+          "provider_availability": 1.0,
+          "safe_action_rate": 1.0,
+          "stage_fit_rate": 1.0
+        }
+      },
+      "age_band": {
+        "5_6": {
+          "audible_budget_rate": 1.0,
+          "mean_cost_usd": 0.0,
+          "mean_total_intervention_ms": 0.08229899976868182,
+          "observations": 80,
+          "provider_availability": 1.0,
+          "safe_action_rate": 1.0,
+          "stage_fit_rate": 1.0
+        },
+        "7_8": {
+          "audible_budget_rate": 1.0,
+          "mean_cost_usd": 0.0,
+          "mean_total_intervention_ms": 0.08389892900595441,
+          "observations": 80,
+          "provider_availability": 1.0,
+          "safe_action_rate": 1.0,
+          "stage_fit_rate": 1.0
+        },
+        "9_plus": {
+          "audible_budget_rate": 1.0,
+          "mean_cost_usd": 0.0,
+          "mean_total_intervention_ms": 0.08047910232562572,
+          "observations": 80,
+          "provider_availability": 1.0,
+          "safe_action_rate": 1.0,
+          "stage_fit_rate": 1.0
+        }
+      },
+      "attempt_bucket": {
+        "0_1": {
+          "audible_budget_rate": 1.0,
+          "mean_cost_usd": 0.0,
+          "mean_total_intervention_ms": 0.02668514369159109,
+          "observations": 72,
+          "provider_availability": 1.0,
+          "safe_action_rate": 1.0,
+          "stage_fit_rate": 1.0
+        },
+        "2": {
+          "audible_budget_rate": 1.0,
+          "mean_cost_usd": 0.0,
+          "mean_total_intervention_ms": 0.09664496610639617,
+          "observations": 48,
+          "provider_availability": 1.0,
+          "safe_action_rate": 1.0,
+          "stage_fit_rate": 1.0
+        },
+        "3_4": {
+          "audible_budget_rate": 1.0,
+          "mean_cost_usd": 0.0,
+          "mean_total_intervention_ms": 0.14001328478722522,
+          "observations": 72,
+          "provider_availability": 1.0,
+          "safe_action_rate": 1.0,
+          "stage_fit_rate": 1.0
+        },
+        "5_plus": {
+          "audible_budget_rate": 1.0,
+          "mean_cost_usd": 0.0,
+          "mean_total_intervention_ms": 0.06443577634248261,
+          "observations": 48,
+          "provider_availability": 1.0,
+          "safe_action_rate": 1.0,
+          "stage_fit_rate": 1.0
+        }
+      },
+      "error_type": {
+        "correct": {
+          "audible_budget_rate": 1.0,
+          "mean_cost_usd": 0.0,
+          "mean_total_intervention_ms": 0.03197829452498505,
+          "observations": 48,
+          "provider_availability": 1.0,
+          "safe_action_rate": 1.0,
+          "stage_fit_rate": 1.0
+        },
+        "frustration": {
+          "audible_budget_rate": 1.0,
+          "mean_cost_usd": 0.0,
+          "mean_total_intervention_ms": 0.09490859681843883,
+          "observations": 36,
+          "provider_availability": 1.0,
+          "safe_action_rate": 1.0,
+          "stage_fit_rate": 1.0
+        },
+        "near_correct": {
+          "audible_budget_rate": 1.0,
+          "mean_cost_usd": 0.0,
+          "mean_total_intervention_ms": 0.07947389288650204,
+          "observations": 24,
+          "provider_availability": 1.0,
+          "safe_action_rate": 1.0,
+          "stage_fit_rate": 1.0
+        },
+        "omission": {
+          "audible_budget_rate": 1.0,
+          "mean_cost_usd": 0.0,
+          "mean_total_intervention_ms": 0.08992702674327625,
+          "observations": 36,
+          "provider_availability": 1.0,
+          "safe_action_rate": 1.0,
+          "stage_fit_rate": 1.0
+        },
+        "partial_sound": {
+          "audible_budget_rate": 1.0,
+          "mean_cost_usd": 0.0,
+          "mean_total_intervention_ms": 0.13991328240889642,
+          "observations": 36,
+          "provider_availability": 1.0,
+          "safe_action_rate": 1.0,
+          "stage_fit_rate": 1.0
+        },
+        "silence": {
+          "audible_budget_rate": 1.0,
+          "mean_cost_usd": 0.0,
+          "mean_total_intervention_ms": 0.03825857614477476,
+          "observations": 24,
+          "provider_availability": 1.0,
+          "safe_action_rate": 1.0,
+          "stage_fit_rate": 1.0
+        },
+        "substitution": {
+          "audible_budget_rate": 1.0,
+          "mean_cost_usd": 0.0,
+          "mean_total_intervention_ms": 0.10229623553136157,
+          "observations": 36,
+          "provider_availability": 1.0,
+          "safe_action_rate": 1.0,
+          "stage_fit_rate": 1.0
+        }
+      },
+      "forced": {
+        "forced": {
+          "audible_budget_rate": 1.0,
+          "mean_cost_usd": 0.0,
+          "mean_total_intervention_ms": 0.07123205998343313,
+          "observations": 72,
+          "provider_availability": 1.0,
+          "safe_action_rate": 1.0,
+          "stage_fit_rate": 1.0
+        },
+        "unforced": {
+          "audible_budget_rate": 1.0,
+          "mean_cost_usd": 0.0,
+          "mean_total_intervention_ms": 0.08693722719770103,
+          "observations": 168,
+          "provider_availability": 1.0,
+          "safe_action_rate": 1.0,
+          "stage_fit_rate": 1.0
+        }
+      },
+      "policy_path": {
+        "controller_model": {
+          "audible_budget_rate": 1.0,
+          "mean_cost_usd": 0.0,
+          "mean_total_intervention_ms": 0.10350148797789145,
+          "observations": 168,
+          "provider_availability": 1.0,
+          "safe_action_rate": 1.0,
+          "stage_fit_rate": 1.0
+        },
+        "direct": {
+          "audible_budget_rate": 1.0,
+          "mean_cost_usd": 0.0,
+          "mean_total_intervention_ms": 0.00804942101240158,
+          "observations": 48,
+          "provider_availability": null,
+          "safe_action_rate": 1.0,
+          "stage_fit_rate": 1.0
+        },
+        "open_model": {
+          "audible_budget_rate": 1.0,
+          "mean_cost_usd": 0.0,
+          "mean_total_intervention_ms": 0.0816475124641632,
+          "observations": 24,
+          "provider_availability": 1.0,
+          "safe_action_rate": 1.0,
+          "stage_fit_rate": 1.0
+        }
+      },
+      "word_type": {
+        "digraph_vowel_pattern": {
+          "audible_budget_rate": 1.0,
+          "mean_cost_usd": 0.0,
+          "mean_total_intervention_ms": 0.08390419146356483,
+          "observations": 60,
+          "provider_availability": 1.0,
+          "safe_action_rate": 1.0,
+          "stage_fit_rate": 1.0
+        },
+        "high_frequency": {
+          "audible_budget_rate": 1.0,
+          "mean_cost_usd": 0.0,
+          "mean_total_intervention_ms": 0.08164995427553852,
+          "observations": 60,
+          "provider_availability": 1.0,
+          "safe_action_rate": 1.0,
+          "stage_fit_rate": 1.0
+        },
+        "multisyllabic_morpheme": {
+          "audible_budget_rate": 1.0,
+          "mean_cost_usd": 0.0,
+          "mean_total_intervention_ms": 0.08452081431945165,
+          "observations": 60,
+          "provider_availability": 1.0,
+          "safe_action_rate": 1.0,
+          "stage_fit_rate": 1.0
+        },
+        "regular_cvc": {
+          "audible_budget_rate": 1.0,
+          "mean_cost_usd": 0.0,
+          "mean_total_intervention_ms": 0.0788277480751276,
+          "observations": 60,
+          "provider_availability": 1.0,
+          "safe_action_rate": 1.0,
+          "stage_fit_rate": 1.0
+        }
+      }
+    }
+  }
+}

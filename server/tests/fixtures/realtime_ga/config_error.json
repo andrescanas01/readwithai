@@ -1,0 +1,8 @@
+{
+  "type": "error",
+  "event_id": "event_fixture_error",
+  "error": {
+    "type": "invalid_request_error",
+    "code": "invalid_session_configuration"
+  }
+}

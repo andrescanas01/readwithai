@@ -1,12 +1,87 @@
 """Unit tests for the word_bank module."""
 
-import pytest
 
 from app.word_bank import (
     extract_story_words,
+    normalize_word_list,
     add_words_to_knowledge_base,
     process_story_completion,
 )
+
+
+class TestNormalizeWordList:
+    """Tests for the normalize_word_list helper."""
+
+    def test_basic_cleanup(self):
+        assert normalize_word_list(["Cat", "Dog"]) == ["cat", "dog"]
+
+    def test_trims_whitespace(self):
+        assert normalize_word_list(["  hello  ", "\tworld\n"]) == ["hello", "world"]
+
+    def test_strips_trailing_punctuation(self):
+        assert normalize_word_list(["the.", "cat,", "dog!", "fish?"]) == [
+            "the",
+            "cat",
+            "dog",
+            "fish",
+        ]
+
+    def test_strips_leading_punctuation(self):
+        assert normalize_word_list(["—word", "(hello)", "...foo"]) == [
+            "word",
+            "hello",
+            "foo",
+        ]
+
+    def test_preserves_contractions(self):
+        assert normalize_word_list(["don't", "I'm", "she'll"]) == [
+            "don't",
+            "i'm",
+            "she'll",
+        ]
+
+    def test_preserves_hyphenated_words(self):
+        assert normalize_word_list(["ice-cream", "self-serve"]) == [
+            "ice-cream",
+            "self-serve",
+        ]
+
+    def test_drops_empty_strings(self):
+        assert normalize_word_list(["", "  ", "the", ""]) == ["the"]
+
+    def test_drops_pure_numbers(self):
+        assert normalize_word_list(["123", "42", "cat"]) == ["cat"]
+
+    def test_drops_pure_punctuation(self):
+        assert normalize_word_list(["...", "!!!", "cat"]) == ["cat"]
+
+    def test_dedupes_preserving_order(self):
+        assert normalize_word_list(["the", "cat", "the", "dog", "cat"]) == [
+            "the",
+            "cat",
+            "dog",
+        ]
+
+    def test_dedupes_after_normalization(self):
+        # "Cat" and "cat." both normalize to "cat"
+        assert normalize_word_list(["Cat", "cat.", "CAT"]) == ["cat"]
+
+    def test_handles_unicode_dashes(self):
+        assert normalize_word_list(["—hello", "–world", "…test"]) == [
+            "hello",
+            "world",
+            "test",
+        ]
+
+    def test_strips_outer_quotes(self):
+        assert normalize_word_list(['"hello"', "'world'"]) == ["hello", "world"]
+
+    def test_skips_non_strings(self):
+        # type: ignore so the test exercises defensive behavior
+        assert normalize_word_list(["cat", None, 42, "dog"]) == ["cat", "dog"]  # type: ignore
+
+    def test_empty_input(self):
+        assert normalize_word_list([]) == []
 
 
 class TestExtractStoryWords:
@@ -17,20 +92,14 @@ class TestExtractStoryWords:
         content = "The cat sat on the mat."
         words = extract_story_words(content)
 
-        assert "the" in words
-        assert "cat" in words
-        assert "sat" in words
-        assert "on" in words
-        assert "mat" in words
+        assert words == ["cat", "mat", "on", "sat", "the"]
 
     def test_removes_duplicates(self):
         """Test that duplicate words are removed."""
         content = "The cat and the dog and the bird."
         words = extract_story_words(content)
 
-        # Should only have one "the" and one "and"
-        assert words.count("the") == 1
-        assert words.count("and") == 1
+        assert words == ["and", "bird", "cat", "dog", "the"]
 
     def test_handles_punctuation(self):
         """Test that punctuation is properly stripped."""
@@ -67,12 +136,7 @@ class TestExtractStoryWords:
         content = "The QUICK Brown FOX jumps."
         words = extract_story_words(content)
 
-        assert "the" in words
-        assert "quick" in words
-        assert "brown" in words
-        assert "fox" in words
-        assert "THE" not in words
-        assert "QUICK" not in words
+        assert words == ["brown", "fox", "jumps", "quick", "the"]
 
     def test_sorted_output(self):
         """Test that output is sorted alphabetically."""
@@ -88,10 +152,7 @@ class TestExtractStoryWords:
         content = "First line.\nSecond line.\nThird line."
         words = extract_story_words(content)
 
-        assert "first" in words
-        assert "second" in words
-        assert "third" in words
-        assert "line" in words
+        assert words == ["first", "line", "second", "third"]
 
     def test_empty_input(self):
         """Test with empty input."""
@@ -129,12 +190,33 @@ class TestExtractStoryWords:
         )
         words = extract_story_words(content)
 
-        assert "once" in words
-        assert "bunny" in words
-        assert "flopsy" in words
-        assert "exploring" in words
-        assert "ladybugs" in words
-        assert len(words) > 15  # Should extract many words
+        assert words == [
+            "a",
+            "and",
+            "bunny",
+            "burrow",
+            "clover",
+            "curious",
+            "exploring",
+            "flopsy",
+            "garden",
+            "greeting",
+            "her",
+            "hopped",
+            "ladybugs",
+            "loved",
+            "morning",
+            "named",
+            "of",
+            "once",
+            "out",
+            "she",
+            "sniffing",
+            "sunny",
+            "sweet",
+            "the",
+            "upon",
+        ]
 
 
 class TestAddWordsToKnowledgeBase:
@@ -146,6 +228,9 @@ class TestAddWordsToKnowledgeBase:
         count = add_words_to_knowledge_base(sample_user.id, words)
 
         assert count == 3
+        from app import models
+
+        assert models.get_known_words(sample_user.id) == words
 
     def test_skips_duplicates(self, sample_user):
         """Test that duplicate words are skipped."""
@@ -172,25 +257,19 @@ class TestAddWordsToKnowledgeBase:
             sample_user.id, words, source="story_completion"
         )
 
-        # Verify words were added (source is stored in DB but we just check existence)
-        known = models.get_known_words(sample_user.id)
-        assert "test" in known
-        assert "word" in known
+        with models.get_db() as conn:
+            rows = conn.execute(
+                "SELECT word, source FROM known_words WHERE user_id = ? ORDER BY word",
+                (sample_user.id,),
+            ).fetchall()
+        assert [(row["word"], row["source"]) for row in rows] == [
+            ("test", "story_completion"),
+            ("word", "story_completion"),
+        ]
 
 
 class TestProcessStoryCompletion:
     """Tests for the process_story_completion function."""
-
-    def test_processes_story(self, sample_user):
-        """Test processing a complete story."""
-        story_content = "The cat sat on the mat. The dog ran fast."
-
-        result = process_story_completion(sample_user.id, story_content)
-
-        assert "words_added" in result
-        assert "total_story_words" in result
-        assert result["total_story_words"] > 0
-        assert result["words_added"] <= result["total_story_words"]
 
     def test_returns_correct_counts(self, sample_user_with_words):
         """Test that counts are accurate with existing words."""
@@ -213,13 +292,25 @@ class TestProcessStoryCompletion:
 
         # New words: happy, bunny, jumped, over, fence
         # Known: the
-        assert result["words_added"] > 0
+        assert result == {"words_added": 5, "total_story_words": 6}
 
-        # Verify new words are now in knowledge base
         from app import models
         known = models.get_known_words(sample_user_with_words.id)
-        assert "bunny" in known
-        assert "happy" in known
+        assert known == [
+            "bunny",
+            "cat",
+            "dog",
+            "fence",
+            "happy",
+            "jumped",
+            "mat",
+            "on",
+            "over",
+            "run",
+            "sat",
+            "see",
+            "the",
+        ]
 
     def test_empty_story(self, sample_user):
         """Test with empty story content."""

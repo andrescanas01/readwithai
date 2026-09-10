@@ -9,19 +9,18 @@ Provides a high-level interface for:
 
 from __future__ import annotations
 
-import asyncio
 import logging
 from datetime import datetime
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional
 
 from graphiti_core import Graphiti
 from graphiti_core.nodes import EpisodeType
 
+from ..logging_utils import log_sanitized_exception
 from .schema import (
     EDGE_TYPE_MAP,
     EDGE_TYPES,
     ENTITY_TYPES,
-    MasteryLevel,
     TrendDirection,
 )
 
@@ -72,11 +71,9 @@ class ReadingTutorMemory:
                 self._neo4j_password,
             )
             self._initialized = True
-            logger.info(
-                f"ReadingTutorMemory initialized with Neo4j at {self._neo4j_uri}"
-            )
+            logger.info("ReadingTutorMemory initialized with Neo4j")
         except Exception as e:
-            logger.error(f"Failed to initialize Graphiti client: {e}")
+            log_sanitized_exception(logger, "Failed to initialize Graphiti client", e)
             raise
 
     async def close(self) -> None:
@@ -148,12 +145,9 @@ Applicable reading rule: {rule_str}
                 edge_types=EDGE_TYPES,
                 edge_type_map=EDGE_TYPE_MAP,
             )
-            logger.debug(
-                f"Logged reading attempt: child={child_id}, word={target_word}, "
-                f"correct={is_correct}"
-            )
+            logger.debug("Logged reading attempt correct=%s", is_correct)
         except Exception as e:
-            logger.error(f"Failed to log reading attempt: {e}")
+            logger.error("Failed to log reading attempt category=%s", type(e).__name__)
 
     async def log_phoneme_struggle(
         self,
@@ -194,11 +188,9 @@ This indicates difficulty with the '{phoneme}' phoneme.
                 edge_types=EDGE_TYPES,
                 edge_type_map=EDGE_TYPE_MAP,
             )
-            logger.debug(
-                f"Logged phoneme struggle: child={child_id}, phoneme={phoneme}"
-            )
+            logger.debug("Logged phoneme struggle substitution_present=%s", substitution is not None)
         except Exception as e:
-            logger.error(f"Failed to log phoneme struggle: {e}")
+            logger.error("Failed to log phoneme struggle category=%s", type(e).__name__)
 
     async def log_rule_application(
         self,
@@ -240,12 +232,9 @@ Child {child_id} {result} the '{rule_name}' reading rule while reading '{word}'.
                 edge_types=EDGE_TYPES,
                 edge_type_map=EDGE_TYPE_MAP,
             )
-            logger.debug(
-                f"Logged rule application: child={child_id}, rule={rule_name}, "
-                f"success={was_successful}"
-            )
+            logger.debug("Logged rule application success=%s", was_successful)
         except Exception as e:
-            logger.error(f"Failed to log rule application: {e}")
+            logger.error("Failed to log rule application category=%s", type(e).__name__)
 
     async def log_teaching_intervention(
         self,
@@ -288,11 +277,9 @@ Teaching intervention for child {child_id}:
                 edge_types=EDGE_TYPES,
                 edge_type_map=EDGE_TYPE_MAP,
             )
-            logger.debug(
-                f"Logged teaching intervention: child={child_id}, tool={tool_name}"
-            )
+            logger.debug("Logged teaching intervention tool=%s", tool_name)
         except Exception as e:
-            logger.error(f"Failed to log teaching intervention: {e}")
+            logger.error("Failed to log teaching intervention category=%s", type(e).__name__)
 
     async def log_session_summary(
         self,
@@ -346,11 +333,12 @@ Areas of success: {successes_str}
                 edge_type_map=EDGE_TYPE_MAP,
             )
             logger.info(
-                f"Logged session summary: child={child_id}, story={story_title}, "
-                f"accuracy={accuracy:.1f}%"
+                "Logged session summary accuracy=%.1f%% words_attempted=%s",
+                accuracy,
+                words_attempted,
             )
         except Exception as e:
-            logger.error(f"Failed to log session summary: {e}")
+            logger.error("Failed to log session summary category=%s", type(e).__name__)
 
     # =========================================================================
     # Context Retrieval
@@ -407,7 +395,7 @@ Areas of success: {successes_str}
             return facts
 
         except Exception as e:
-            logger.error(f"Failed to get child context: {e}")
+            log_sanitized_exception(logger, "Failed to get child context", e)
             return []
 
     async def get_struggles_summary(
@@ -442,7 +430,7 @@ Areas of success: {successes_str}
             return "\n".join(lines)
 
         except Exception as e:
-            logger.error(f"Failed to get struggles summary: {e}")
+            log_sanitized_exception(logger, "Failed to get struggles summary", e)
             return ""
 
     async def get_mastery_summary(
@@ -477,7 +465,7 @@ Areas of success: {successes_str}
             return "\n".join(lines)
 
         except Exception as e:
-            logger.error(f"Failed to get mastery summary: {e}")
+            log_sanitized_exception(logger, "Failed to get mastery summary", e)
             return ""
 
     async def get_tutor_context(
@@ -523,7 +511,7 @@ Areas of success: {successes_str}
                     for edge in results:
                         sections.append(f"- {edge.fact}")
             except Exception as e:
-                logger.error(f"Failed to get word context: {e}")
+                log_sanitized_exception(logger, "Failed to get word context", e)
 
         if not sections:
             return ""
@@ -579,7 +567,7 @@ Areas of success: {successes_str}
                 return TrendDirection.STABLE
 
         except Exception as e:
-            logger.error(f"Failed to get learning trend: {e}")
+            log_sanitized_exception(logger, "Failed to get learning trend", e)
             return TrendDirection.NEW
 
 

@@ -20,6 +20,8 @@ from typing import Optional
 
 import httpx
 
+from .logging_utils import log_sanitized_exception
+
 logger = logging.getLogger(__name__)
 
 
@@ -109,10 +111,13 @@ class AudioService:
         except asyncio.CancelledError:
             raise
         except Exception as e:
-            logger.warning("TTS generation failed: %s", e)
+            log_sanitized_exception(
+                logger,
+                "TTS generation failed",
+                e,
+                level=logging.WARNING,
+            )
             return b""
 
 
 __all__ = ["AudioService"]
-
-

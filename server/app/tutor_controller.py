@@ -27,6 +27,17 @@ from time import time
 from typing import Any, Deque, Dict, List, Optional, Set, Tuple, TYPE_CHECKING
 from difflib import SequenceMatcher
 
+from pydantic import BaseModel, ConfigDict, Field, JsonValue, model_validator
+
+from .logging_utils import log_sanitized_exception
+from .tutor_decision import TutorToolName
+from .tutor_policy import (
+    REGULAR_TUTOR_POLICY_CANDIDATE_V1,
+    TutorAnswerState,
+    TutorDecisionContext,
+    TutorResponsePurpose,
+    maximum_audible_words,
+)
 from .tutor_tools import TRANSFER_TOOL_NAMES
 
 if TYPE_CHECKING:
@@ -76,8 +87,11 @@ class ResponseWindow:
         self.playback_ended_at = time()
         self.is_active = True
         logger.info(
-            f"RESPONSE_WINDOW: Activated for tool={self.tool_name}, "
-            f"word='{self.expected_word}', targets={self.expected_targets}"
+            "RESPONSE_WINDOW: Activated tool=%s word_index=%s response_type=%s target_count=%s",
+            self.tool_name,
+            self.word_index,
+            self.expected_response_type,
+            len(self.expected_targets),
         )
 
     def is_expired(self) -> bool:
@@ -104,7 +118,7 @@ class ResponseWindow:
 
             # Exact match
             if spoken_norm == target_norm:
-                logger.info(f"RESPONSE_WINDOW: Exact match '{spoken}' == '{target}'")
+                logger.info("RESPONSE_WINDOW: Exact match")
                 return True, "exact"
 
             # Fuzzy match for sounds (75% threshold - more lenient for children)
@@ -113,36 +127,25 @@ class ResponseWindow:
                 if len(spoken_norm) <= len(target_norm) + 2:
                     ratio = SequenceMatcher(None, spoken_norm, target_norm).ratio()
                     if ratio >= 0.70:
-                        logger.info(
-                            f"RESPONSE_WINDOW: Fuzzy sound match '{spoken}' ~ '{target}' "
-                            f"(ratio={ratio:.2f})"
-                        )
+                        logger.info("RESPONSE_WINDOW: Fuzzy sound match ratio=%.2f", ratio)
                         return True, "fuzzy"
                 # Also accept if they said something starting with target
                 if spoken_norm.startswith(target_norm[:2]) and len(spoken_norm) <= 4:
-                    logger.info(
-                        f"RESPONSE_WINDOW: Prefix match '{spoken}' starts with '{target[:2]}'"
-                    )
+                    logger.info("RESPONSE_WINDOW: Prefix match")
                     return True, "partial"
 
             # Fuzzy match for word repeats (85% threshold)
             elif self.expected_response_type == "word_repeat":
                 ratio = SequenceMatcher(None, spoken_norm, target_norm).ratio()
                 if ratio >= 0.85:
-                    logger.info(
-                        f"RESPONSE_WINDOW: Fuzzy word match '{spoken}' ~ '{target}' "
-                        f"(ratio={ratio:.2f})"
-                    )
+                    logger.info("RESPONSE_WINDOW: Fuzzy word match ratio=%.2f", ratio)
                     return True, "fuzzy"
 
             # Segment blend: check if spoken matches any segment
             elif self.expected_response_type == "segment_blend":
                 ratio = SequenceMatcher(None, spoken_norm, target_norm).ratio()
                 if ratio >= 0.70:
-                    logger.info(
-                        f"RESPONSE_WINDOW: Segment match '{spoken}' ~ '{target}' "
-                        f"(ratio={ratio:.2f})"
-                    )
+                    logger.info("RESPONSE_WINDOW: Segment match ratio=%.2f", ratio)
                     return True, "fuzzy"
 
         return False, "none"
@@ -517,8 +520,11 @@ def create_phonics_episode(
     )
 
     logger.info(
-        f"EPISODE CREATED: {episode_id} for word '{expected_word}' (index {word_index}), "
-        f"phoneme_target='{phoneme_target}', {len(steps)} steps"
+        "EPISODE CREATED: %s word_index=%s phoneme_target_present=%s steps=%s",
+        episode_id,
+        word_index,
+        phoneme_target is not None,
+        len(steps),
     )
 
     return episode
@@ -612,6 +618,63 @@ class InterventionDecision:
     phoneme_accuracy: Optional[float] = None
 
 
+class RegularTutorPolicyDecision(BaseModel):
+    """Immutable server-owned policy decision made before any provider call."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    policy_version: str = REGULAR_TUTOR_POLICY_CANDIDATE_V1
+    answer_state: TutorAnswerState
+    decision_context: TutorDecisionContext
+    response_purpose: TutorResponsePurpose
+    selected_tool: TutorToolName | None = None
+    allowed_tools: tuple[TutorToolName, ...] = ()
+    reason_code: str = Field(min_length=1, max_length=120)
+    target_word: str = Field(min_length=1, max_length=80)
+    fixed_tool_args: dict[str, JsonValue] = Field(default_factory=dict)
+    provider_call_required: bool
+    maximum_spoken_words: int = Field(ge=1, le=40)
+    controller_selected: bool
+    candidate_set_size: int = Field(ge=0)
+
+    @model_validator(mode="after")
+    def validate_policy_action(self) -> "RegularTutorPolicyDecision":
+        if len(self.allowed_tools) != len(set(self.allowed_tools)):
+            raise ValueError("allowed policy tools must be unique")
+        if self.candidate_set_size != len(self.allowed_tools):
+            raise ValueError("candidate_set_size must match allowed_tools")
+        if self.selected_tool is not None and self.selected_tool not in self.allowed_tools:
+            raise ValueError("selected tool must be in the allowed set")
+        if self.controller_selected != (self.selected_tool is not None):
+            raise ValueError("controller_selected must match an exact selected tool")
+        if self.fixed_tool_args and self.selected_tool is None:
+            raise ValueError("fixed tool arguments require an exact selected tool")
+        if not self.provider_call_required and self.selected_tool not in {
+            None,
+            TutorToolName.CUE_VISUAL_ATTENTION,
+        }:
+            raise ValueError("candidate_v1 only permits direct visual cues or no-op")
+        if self.answer_state == TutorAnswerState.RESOLVED and self.decision_context not in {
+            TutorDecisionContext.POST_SUCCESS,
+            TutorDecisionContext.DEFENSIVE_NOOP,
+        }:
+            raise ValueError("resolved policy decisions require a resolved context")
+        if self.answer_state == TutorAnswerState.UNRESOLVED and self.decision_context in {
+            TutorDecisionContext.POST_SUCCESS,
+            TutorDecisionContext.DEFENSIVE_NOOP,
+        }:
+            raise ValueError("unresolved policy decisions require a struggle context")
+        return self
+
+    @property
+    def policy_path(self) -> str:
+        if not self.provider_call_required:
+            return "direct"
+        if self.controller_selected:
+            return "controller_model"
+        return "open_model"
+
+
 @dataclass
 class TutorSessionMemory:
     """Per-reading-session tutor memory (lightweight, bounded)."""
@@ -672,9 +735,11 @@ class TutorSessionMemory:
         )
         if self.response_window:
             logger.info(
-                f"RESPONSE_WINDOW: Opened for tool={tool_name}, word='{expected_word}', "
-                f"expecting={self.response_window.expected_response_type}, "
-                f"targets={self.response_window.expected_targets}"
+                "RESPONSE_WINDOW: Opened tool=%s word_index=%s response_type=%s target_count=%s",
+                tool_name,
+                word_index,
+                self.response_window.expected_response_type,
+                len(self.response_window.expected_targets),
             )
         else:
             logger.debug(f"RESPONSE_WINDOW: No window created for tool={tool_name}")
@@ -688,9 +753,10 @@ class TutorSessionMemory:
         """Close the response window."""
         if self.response_window:
             logger.info(
-                f"RESPONSE_WINDOW: Closed (reason={reason}, "
-                f"tool={self.response_window.tool_name}, "
-                f"word='{self.response_window.expected_word}')"
+                "RESPONSE_WINDOW: Closed reason=%s tool=%s word_index=%s",
+                reason,
+                self.response_window.tool_name,
+                self.response_window.word_index,
             )
         self.response_window = None
 
@@ -885,8 +951,11 @@ def _get_smart_tool_suggestion(
         has_morphemes = "morphemes" in suggestion
 
         logger.debug(
-            f"SMART_SELECTION: word='{word}', "
-            f"phonics_rule={has_phonics_rule}, analogy={has_analogy}, morphemes={has_morphemes}"
+            "SMART_SELECTION: word_length=%s phonics_rule=%s analogy=%s morphemes=%s",
+            len(word),
+            has_phonics_rule,
+            has_analogy,
+            has_morphemes,
         )
 
         # Priority order based on what's available and not yet tried
@@ -908,7 +977,12 @@ def _get_smart_tool_suggestion(
         return None
 
     except Exception as e:
-        logger.warning(f"Smart selection failed: {e}")
+        log_sanitized_exception(
+            logger,
+            "Smart selection failed",
+            e,
+            level=logging.WARNING,
+        )
         return None
 
 
@@ -945,8 +1019,12 @@ def choose_intervention(
     used = memory.tools_used_set_for(word_index)
 
     logger.info(
-        f"INTERVENTION CHOICE: word_index={word_index}, expected='{expected_word}', "
-        f"attempts={attempts}, error_type={error_type}, base_rung={start}, used_tools={used}"
+        "INTERVENTION CHOICE: word_index=%s attempts=%s error_type=%s base_rung=%s used_tools=%s",
+        word_index,
+        attempts,
+        error_type,
+        start,
+        used,
     )
 
     # Extract Azure insights for phoneme targeting
@@ -959,10 +1037,10 @@ def choose_intervention(
             phoneme_target = weakest.phoneme
             phoneme_accuracy = weakest.accuracy_score
             logger.info(
-                f"AZURE INSIGHTS: word='{expected_word}', "
-                f"overall_accuracy={azure_insights.accuracy_score:.0f}%, "
-                f"weakest_phoneme='{phoneme_target}' ({phoneme_accuracy:.0f}%), "
-                f"weak_phonemes={[p.phoneme for p in azure_insights.weak_phonemes]}"
+                "AZURE INSIGHTS: overall_accuracy=%.0f%% weakest_accuracy=%.0f%% weak_phoneme_count=%s",
+                azure_insights.accuracy_score,
+                phoneme_accuracy,
+                len(azure_insights.weak_phonemes),
             )
 
     chosen = None
@@ -987,7 +1065,12 @@ def choose_intervention(
                     reason += f" | CONCEPT_TRACKER: {tracker_suggestion}"
                     logger.info(f"CONCEPT TRACKER suggested: {chosen}")
             except Exception as e:
-                logger.warning(f"Concept tracker suggestion failed: {e}")
+                log_sanitized_exception(
+                    logger,
+                    "Concept tracker suggestion failed",
+                    e,
+                    level=logging.WARNING,
+                )
 
     # Fall back to ladder-based selection if no smart choice
     if not chosen:
@@ -1062,7 +1145,12 @@ def choose_intervention(
                 reason += f" | Morphemes: {morph_info}"
 
         except Exception as e:
-            logger.warning(f"Failed to get pattern info for {chosen}: {e}")
+            log_sanitized_exception(
+                logger,
+                f"Failed to get pattern info tool={chosen}",
+                e,
+                level=logging.WARNING,
+            )
 
     return InterventionDecision(
         tool_name=chosen,
@@ -1073,6 +1161,208 @@ def choose_intervention(
     )
 
 
+def _policy_fixed_args(
+    tool: TutorToolName,
+    *,
+    target_word: str,
+    intervention: InterventionDecision | None,
+) -> dict[str, JsonValue]:
+    # Narration must remain inside the provider's bounded sentence contract (or
+    # the server fallback), never in fixed arguments copied from legacy helpers.
+    source_args = intervention.args if intervention and intervention.args else {}
+    fixed: dict[str, JsonValue] = {
+        name: value
+        for name, value in dict(source_args).items()
+        if name not in {"explanation", "message", "say_this"}
+    }
+    target_field = {
+        TutorToolName.TEACH_BY_ANALOGY: "target_word",
+        TutorToolName.TEACH_WORD_FAMILY: "target_word",
+        TutorToolName.CONTRAST_MINIMAL_PAIRS: "target_word",
+        TutorToolName.ROUTINE_WORD_CHAINING: "start_word",
+    }.get(tool, "word")
+    if tool != TutorToolName.PROVIDE_GROWTH_FEEDBACK:
+        fixed[target_field] = target_word
+    if tool == TutorToolName.CUE_VISUAL_ATTENTION:
+        fixed.update({"style": "pulse", "display_word_large": True})
+    elif tool == TutorToolName.NORMALIZE_STRUGGLE:
+        fixed["message"] = "This word is tricky. Let's take it one step at a time."
+    elif (
+        tool == TutorToolName.PROMPT_PHONETIC_SOUND
+        and intervention
+        and intervention.phoneme_target
+    ):
+        fixed["grapheme"] = intervention.phoneme_target
+    return fixed
+
+
+def choose_regular_tutor_policy(
+    *,
+    memory: TutorSessionMemory,
+    word_index: int,
+    expected_word: str,
+    attempts: int,
+    error_type: str,
+    child_age: int | None,
+    answer_state: TutorAnswerState = TutorAnswerState.UNRESOLVED,
+    decision_context: TutorDecisionContext | None = None,
+    azure_insights: Optional["WordAssessment"] = None,
+    concept_tracker: Optional[Any] = None,
+) -> RegularTutorPolicyDecision:
+    """Choose candidate-v1 ownership, context, and a bounded provider contract."""
+
+    budget = maximum_audible_words(child_age)
+    if answer_state == TutorAnswerState.RESOLVED:
+        resolved_context = decision_context or TutorDecisionContext.DEFENSIVE_NOOP
+        if resolved_context == TutorDecisionContext.POST_SUCCESS:
+            return RegularTutorPolicyDecision(
+                answer_state=answer_state,
+                decision_context=resolved_context,
+                response_purpose=TutorResponsePurpose.CONFIRMATION,
+                allowed_tools=(TutorToolName.PROVIDE_GROWTH_FEEDBACK,),
+                reason_code="post_success_lightweight",
+                target_word=expected_word,
+                provider_call_required=True,
+                maximum_spoken_words=budget,
+                controller_selected=False,
+                candidate_set_size=1,
+            )
+        return RegularTutorPolicyDecision(
+            answer_state=answer_state,
+            decision_context=TutorDecisionContext.DEFENSIVE_NOOP,
+            response_purpose=TutorResponsePurpose.NOOP,
+            reason_code="resolved_defensive_noop",
+            target_word=expected_word,
+            provider_call_required=False,
+            maximum_spoken_words=budget,
+            controller_selected=False,
+            candidate_set_size=0,
+        )
+
+    normalized_error = (error_type or "").strip().casefold()
+    context = decision_context or (
+        TutorDecisionContext.COACH_PROGRESS
+        if normalized_error in {"interventionprogress", "responsematched"}
+        else TutorDecisionContext.STRUGGLE
+    )
+    used = memory.tools_used_set_for(word_index)
+    intervention: InterventionDecision | None = None
+    if context == TutorDecisionContext.COACH_PROGRESS:
+        selected = next(
+            (
+                tool
+                for tool in (
+                    TutorToolName.MODEL_BLENDING_ASSIST,
+                    TutorToolName.CUE_VISUAL_ATTENTION,
+                    TutorToolName.PROMPT_PHONETIC_SOUND,
+                    TutorToolName.PROMPT_DECODING_STRATEGY,
+                )
+                if tool.value not in used
+            ),
+            TutorToolName.SUPPLY_WORD_MODEL,
+        )
+        reason_code = "coach_progress_blend"
+        purpose = TutorResponsePurpose.INSTRUCTION
+    elif "frustrat" in normalized_error and TutorToolName.NORMALIZE_STRUGGLE.value not in used:
+        selected = TutorToolName.NORMALIZE_STRUGGLE
+        reason_code = "frustration_normalize"
+        purpose = TutorResponsePurpose.NORMALIZATION
+    elif attempts >= 5 and TutorToolName.SUPPLY_WORD_MODEL.value not in used:
+        selected = TutorToolName.SUPPLY_WORD_MODEL
+        reason_code = "terminal_supply"
+        purpose = TutorResponsePurpose.TERMINAL_MODEL
+    elif attempts == 2 and not (
+        azure_insights and azure_insights.weakest_phoneme
+    ):
+        bounded = tuple(
+            tool
+            for tool in (
+                TutorToolName.PROMPT_DECODING_STRATEGY,
+                TutorToolName.PROMPT_PHONETIC_SOUND,
+            )
+            if tool.value not in used
+        )
+        if len(bounded) > 1:
+            return RegularTutorPolicyDecision(
+                answer_state=answer_state,
+                decision_context=context,
+                response_purpose=TutorResponsePurpose.INSTRUCTION,
+                allowed_tools=bounded,
+                reason_code="attempt2_bounded_pattern_or_sound",
+                target_word=expected_word,
+                provider_call_required=True,
+                maximum_spoken_words=budget,
+                controller_selected=False,
+                candidate_set_size=len(bounded),
+            )
+        if len(bounded) == 1:
+            selected = bounded[0]
+            reason_code = f"ladder_{selected.value}"
+            purpose = TutorResponsePurpose.INSTRUCTION
+        else:
+            selected = TutorToolName.MODEL_BLENDING_ASSIST
+            reason_code = "ladder_model_blending_assist"
+            purpose = TutorResponsePurpose.INSTRUCTION
+    else:
+        if attempts <= 1:
+            candidates = (
+                TutorToolName.CUE_VISUAL_ATTENTION,
+                TutorToolName.PROMPT_DECODING_STRATEGY,
+            )
+        elif attempts == 2:
+            candidates = (
+                (
+                    TutorToolName.PROMPT_PHONETIC_SOUND
+                    if azure_insights and azure_insights.weakest_phoneme
+                    else TutorToolName.PROMPT_DECODING_STRATEGY
+                ),
+                TutorToolName.PROMPT_PHONETIC_SOUND,
+                TutorToolName.MODEL_BLENDING_ASSIST,
+            )
+        elif attempts == 3:
+            candidates = (
+                TutorToolName.MODEL_BLENDING_ASSIST,
+                TutorToolName.TEACH_WORD_FAMILY,
+                TutorToolName.TEACH_BY_ANALOGY,
+                TutorToolName.PROMPT_PHONETIC_SOUND,
+            )
+        else:
+            candidates = (
+                TutorToolName.PROMPT_PHONETIC_SOUND,
+                TutorToolName.MODEL_BLENDING_ASSIST,
+                TutorToolName.TEACH_WORD_FAMILY,
+                TutorToolName.TEACH_BY_ANALOGY,
+                TutorToolName.PROMPT_DECODING_STRATEGY,
+            )
+        selected = next(
+            (candidate for candidate in candidates if candidate.value not in used),
+            TutorToolName.SUPPLY_WORD_MODEL,
+        )
+        reason_code = f"ladder_{selected.value}"
+        purpose = TutorResponsePurpose.INSTRUCTION
+
+    fixed_args = _policy_fixed_args(
+        selected,
+        target_word=expected_word,
+        intervention=intervention,
+    )
+    direct = selected == TutorToolName.CUE_VISUAL_ATTENTION
+    return RegularTutorPolicyDecision(
+        answer_state=answer_state,
+        decision_context=context,
+        response_purpose=purpose,
+        selected_tool=selected,
+        allowed_tools=(selected,),
+        reason_code=reason_code,
+        target_word=expected_word,
+        fixed_tool_args=fixed_args,
+        provider_call_required=not direct,
+        maximum_spoken_words=budget,
+        controller_selected=True,
+        candidate_set_size=1,
+    )
+
+
 __all__ = [
     # Response Window System
     "ResponseWindow",
@@ -1080,7 +1370,9 @@ __all__ = [
     # Phase A
     "TutorSessionMemory",
     "InterventionDecision",
+    "RegularTutorPolicyDecision",
     "choose_intervention",
+    "choose_regular_tutor_policy",
     # Phase B Episode System
     "ExpectedResponse",
     "EpisodeStep",
@@ -1088,5 +1380,3 @@ __all__ = [
     "create_phonics_episode",
     "should_exit_episode",
 ]
-
-

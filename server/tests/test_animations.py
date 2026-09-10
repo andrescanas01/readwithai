@@ -2,7 +2,7 @@
 
 import tempfile
 from pathlib import Path
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
@@ -20,7 +20,11 @@ class TestAnimationGenerator:
             "The bunny hopped and jumped through the garden."
         )
 
-        assert "hop" in prompt.lower() or "jump" in prompt.lower()
+        motion_line = next(
+            line.strip() for line in prompt.splitlines()
+            if "Gentle motion showing:" in line
+        )
+        assert motion_line == "- Gentle motion showing: hop, jump"
         assert "children" in prompt.lower()
         assert "gentle" in prompt.lower()
 
@@ -32,9 +36,7 @@ class TestAnimationGenerator:
             "The sun was shining brightly."
         )
 
-        # Should still have ambient motion description
-        assert "ambient" in prompt.lower() or "subtle" in prompt.lower()
-        assert "gentle" in prompt.lower()
+        assert "- Subtle ambient motion with gentle breathing effect" in prompt
 
     def test_generate_motion_prompt_truncates_long_text(self):
         """Test that very long text is truncated in the prompt."""
@@ -43,8 +45,10 @@ class TestAnimationGenerator:
         long_text = "A very long story. " * 100
         prompt = generator._generate_motion_prompt(long_text)
 
-        # Prompt should be reasonable length
-        assert len(prompt) < 2000
+        context_line = next(
+            line for line in prompt.splitlines() if line.startswith("Scene context:")
+        )
+        assert context_line == f"Scene context: {long_text[:200]}"
 
     @pytest.mark.asyncio
     async def test_animate_no_api_key(self):
@@ -92,20 +96,16 @@ class TestAnimationGenerator:
             generator = AnimationGenerator(api_key="fake-key")
             generator._client = mock_client
 
-            # Patch the types import inside the method
-            with patch.object(generator, "_get_client", return_value=mock_client):
-                # This test verifies that no video = None result
-                # The actual API call will fail due to types import, which is expected
-                # We're testing the error handling path
-                result = await generator.animate_illustration(
-                    image_path=temp_image_path,
-                    page_text="The bunny hopped.",
-                    duration_seconds=5,
-                )
+            result = await generator.animate_illustration(
+                image_path=temp_image_path,
+                page_text="The bunny hopped.",
+                duration_seconds=5,
+            )
 
-                # Either None (error) or successful - both are valid
-                # The key is no exceptions are raised
-                assert result is None or isinstance(result, bytes)
+            assert result is None
+            mock_client.models.generate_videos.assert_called_once()
+            call = mock_client.models.generate_videos.call_args
+            assert call.kwargs["config"].duration_seconds == 4
 
         finally:
             Path(temp_image_path).unlink(missing_ok=True)
@@ -160,43 +160,27 @@ class TestMotionPromptGeneration:
         """Create a generator instance."""
         return AnimationGenerator(api_key="fake-key")
 
-    def test_hop_motion(self, generator):
-        """Test that 'hop' triggers hopping motion."""
-        prompt = generator._generate_motion_prompt("The bunny hopped away.")
-        assert "hop" in prompt.lower()
-
-    def test_fly_motion(self, generator):
-        """Test that flying text includes the original text in context."""
-        prompt = generator._generate_motion_prompt("The bird flew across the sky.")
-        # The prompt includes the scene context with the original text
-        assert "bird flew" in prompt.lower()
-
-    def test_swim_motion(self, generator):
-        """Test that swimming text includes the original text in context."""
-        prompt = generator._generate_motion_prompt("The fish swam in the pond.")
-        # The prompt includes the scene context with the original text
-        assert "fish swam" in prompt.lower()
-
-    def test_multiple_actions(self, generator):
-        """Test that multiple actions are captured."""
+    def test_motion_hints_are_deterministic_and_limited_to_three(self, generator):
+        """Test deterministic keyword order and the three-action prompt limit."""
         prompt = generator._generate_motion_prompt(
-            "The bunny hopped, jumped, and danced."
+            "The bunny can hop, jump, run, and walk."
         )
-        # At least some actions should be in the prompt
-        action_count = sum(
-            1 for action in ["hop", "jump", "dance"]
-            if action in prompt.lower()
+        motion_line = next(
+            line.strip() for line in prompt.splitlines()
+            if "Gentle motion showing:" in line
         )
-        assert action_count >= 1
+        assert motion_line == "- Gentle motion showing: hop, jump, run"
 
-    def test_child_friendly_language(self, generator):
-        """Test that prompt includes child-friendly descriptors."""
+    def test_child_friendly_motion_guardrails_are_all_present(self, generator):
+        """Protect every motion-safety instruction used for young readers."""
         prompt = generator._generate_motion_prompt("Any text here.")
 
-        child_friendly_terms = [
-            "gentle", "child", "smooth", "calm", "friendly",
-            "non-startling", "slow", "natural"
-        ]
-
-        found = any(term in prompt.lower() for term in child_friendly_terms)
-        assert found, "Prompt should include child-friendly language"
+        required_guardrails = {
+            "Animate this children's book illustration with gentle, child-friendly motion.",
+            "- Smooth, slow movements suitable for young children",
+            "- Camera stays mostly static with subtle drift",
+            "- Natural, calming animation tempo",
+            "- Characters move in a friendly, non-startling way",
+            "- Duration: short loop-friendly animation",
+        }
+        assert required_guardrails.issubset(set(prompt.splitlines()))

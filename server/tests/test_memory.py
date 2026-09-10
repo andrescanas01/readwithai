@@ -5,9 +5,9 @@ Integration tests require Neo4j to be running.
 """
 
 import pytest
-from datetime import datetime
-from typing import List
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock, MagicMock
+
+from pydantic import ValidationError
 
 from app.memory.schema import (
     Child,
@@ -32,203 +32,94 @@ from app.memory.schema import (
 from app.memory.graphiti_client import ReadingTutorMemory
 
 
-class TestSchemaEntities:
-    """Test that entity schemas are properly defined."""
+class TestSchemaContracts:
+    """Protect the exact Graphiti schema surface rather than Pydantic assignment."""
 
-    def test_phoneme_entity(self):
-        """Test Phoneme entity creation."""
-        phoneme = Phoneme(
-            ipa_symbol="/θ/",
-            graphemes=["th"],
-            category=PhonemeCategory.DIGRAPH,
-            difficulty_tier=4,
-            example_words=["the", "this", "that"],
-        )
-        assert phoneme.ipa_symbol == "/θ/"
-        assert phoneme.graphemes == ["th"]
-        assert phoneme.category == PhonemeCategory.DIGRAPH
-        assert phoneme.difficulty_tier == 4
+    def test_entity_and_edge_field_contracts(self):
+        expected_fields = {
+            Phoneme: ("ipa_symbol", "graphemes", "category", "difficulty_tier", "example_words"),
+            ReadingRule: ("name", "kid_friendly_explanation", "example_words", "prerequisite_rules"),
+            WordFamily: ("pattern", "common_words", "related_rules"),
+            Morpheme: ("morpheme", "morpheme_type", "meaning", "kid_friendly_meaning"),
+            Child: ("display_name", "grade_level", "reading_level", "preferred_topics", "session_count"),
+            ReadingSession: ("story_title", "duration_seconds", "words_attempted", "words_correct", "session_date"),
+            Struggle: ("severity", "occurrence_count", "first_seen", "last_seen", "trend", "context_words"),
+            Mastery: ("confidence_score", "mastery_date", "reinforcement_count", "demonstrated_in_words"),
+            Confusion: ("confusion_rate", "direction", "context_words", "last_occurred"),
+            LearnedFrom: ("teaching_method", "anchor_word", "taught_at", "session_id"),
+            ParticipatedIn: ("role", "engagement_level"),
+            RelatedTo: ("relationship_type", "strength"),
+        }
 
-    def test_phoneme_optional_fields(self):
-        """Test Phoneme with minimal fields."""
-        phoneme = Phoneme()
-        assert phoneme.ipa_symbol is None
-        assert phoneme.graphemes == []
-        assert phoneme.category is None
+        assert {
+            model: tuple(model.model_fields) for model in expected_fields
+        } == expected_fields
 
-    def test_reading_rule_entity(self):
-        """Test ReadingRule entity creation."""
-        rule = ReadingRule(
-            name="silent_e",
-            kid_friendly_explanation="Magic E makes the vowel say its name!",
-            example_words=["make", "bike", "home"],
-            prerequisite_rules=["short_vowels"],
-        )
-        assert rule.name == "silent_e"
-        assert "Magic E" in rule.kid_friendly_explanation
-        assert len(rule.example_words) == 3
+    def test_bounded_fields_and_mutable_defaults_are_enforced(self):
+        with pytest.raises(ValidationError):
+            Phoneme(difficulty_tier=0)
+        with pytest.raises(ValidationError):
+            Phoneme(difficulty_tier=6)
 
-    def test_word_family_entity(self):
-        """Test WordFamily entity creation."""
-        family = WordFamily(
-            pattern="-at",
-            common_words=["cat", "sat", "mat", "hat", "bat"],
-            related_rules=["short_a"],
-        )
-        assert family.pattern == "-at"
-        assert "cat" in family.common_words
+        first = Phoneme()
+        second = Phoneme()
+        first.graphemes.append("th")
+        assert first.graphemes == ["th"]
+        assert second.graphemes == []
 
-    def test_morpheme_entity(self):
-        """Test Morpheme entity creation."""
-        morpheme = Morpheme(
-            morpheme="un-",
-            morpheme_type="prefix",
-            meaning="not",
-            kid_friendly_meaning="means NOT, like unhappy means NOT happy",
-        )
-        assert morpheme.morpheme == "un-"
-        assert morpheme.morpheme_type == "prefix"
+    def test_graphiti_registries_are_exact(self):
+        assert ENTITY_TYPES == {
+            "Phoneme": Phoneme,
+            "ReadingRule": ReadingRule,
+            "WordFamily": WordFamily,
+            "Morpheme": Morpheme,
+            "Child": Child,
+            "ReadingSession": ReadingSession,
+        }
+        assert EDGE_TYPES == {
+            "STRUGGLES_WITH": Struggle,
+            "MASTERED": Mastery,
+            "CONFUSED_WITH": Confusion,
+            "LEARNED_FROM": LearnedFrom,
+            "PARTICIPATED_IN": ParticipatedIn,
+            "RELATED_TO": RelatedTo,
+        }
+        assert EDGE_TYPE_MAP == {
+            ("Child", "Phoneme"): ["STRUGGLES_WITH", "MASTERED"],
+            ("Child", "ReadingRule"): ["STRUGGLES_WITH", "MASTERED"],
+            ("Child", "WordFamily"): ["STRUGGLES_WITH", "MASTERED"],
+            ("Child", "Morpheme"): ["STRUGGLES_WITH", "MASTERED"],
+            ("Child", "ReadingSession"): ["PARTICIPATED_IN"],
+            ("Phoneme", "Phoneme"): ["CONFUSED_WITH", "RELATED_TO"],
+            ("ReadingRule", "ReadingRule"): ["RELATED_TO"],
+            ("WordFamily", "ReadingRule"): ["RELATED_TO"],
+            ("Morpheme", "ReadingRule"): ["RELATED_TO"],
+            ("Child", "Child"): [],
+            ("Entity", "Entity"): ["LEARNED_FROM", "RELATED_TO"],
+        }
 
-    def test_child_entity(self):
-        """Test Child entity creation."""
-        child = Child(
-            display_name="Alex",
-            grade_level=2,
-            reading_level="1.5",
-            preferred_topics=["animals", "adventure"],
-            session_count=15,
-        )
-        assert child.display_name == "Alex"
-        assert child.grade_level == 2
-        assert "animals" in child.preferred_topics
-
-    def test_reading_session_entity(self):
-        """Test ReadingSession entity creation."""
-        session = ReadingSession(
-            story_title="The Magic Tree",
-            duration_seconds=300,
-            words_attempted=50,
-            words_correct=42,
-            session_date=datetime.now(),
-        )
-        assert session.story_title == "The Magic Tree"
-        assert session.words_correct == 42
-
-
-class TestSchemaEdges:
-    """Test that edge (relationship) schemas are properly defined."""
-
-    def test_struggle_edge(self):
-        """Test Struggle edge creation."""
-        struggle = Struggle(
-            severity=0.7,
-            occurrence_count=5,
-            first_seen=datetime(2025, 1, 1),
-            last_seen=datetime(2025, 2, 4),
-            trend=TrendDirection.IMPROVING,
-            context_words=["the", "this", "that"],
-        )
-        assert struggle.severity == 0.7
-        assert struggle.trend == TrendDirection.IMPROVING
-        assert len(struggle.context_words) == 3
-
-    def test_mastery_edge(self):
-        """Test Mastery edge creation."""
-        mastery = Mastery(
-            confidence_score=0.95,
-            mastery_date=datetime(2025, 2, 1),
-            reinforcement_count=3,
-            demonstrated_in_words=["cat", "sat", "mat"],
-        )
-        assert mastery.confidence_score == 0.95
-        assert mastery.reinforcement_count == 3
-
-    def test_confusion_edge(self):
-        """Test Confusion edge creation."""
-        confusion = Confusion(
-            confusion_rate=0.6,
-            direction="th->d",
-            context_words=["the", "this"],
-            last_occurred=datetime.now(),
-        )
-        assert confusion.direction == "th->d"
-        assert confusion.confusion_rate == 0.6
-
-    def test_learned_from_edge(self):
-        """Test LearnedFrom edge creation."""
-        learned = LearnedFrom(
-            teaching_method="analogy",
-            anchor_word="cat",
-            taught_at=datetime.now(),
-            session_id="session_123",
-        )
-        assert learned.teaching_method == "analogy"
-        assert learned.anchor_word == "cat"
-
-
-class TestSchemaTypeDictionaries:
-    """Test the type dictionaries for Graphiti integration."""
-
-    def test_entity_types_complete(self):
-        """Test that all entity types are in the dictionary."""
-        expected_entities = [
-            "Phoneme",
-            "ReadingRule",
-            "WordFamily",
-            "Morpheme",
-            "Child",
-            "ReadingSession",
-        ]
-        for entity in expected_entities:
-            assert entity in ENTITY_TYPES, f"Missing entity type: {entity}"
-
-    def test_edge_types_complete(self):
-        """Test that all edge types are in the dictionary."""
-        expected_edges = [
-            "STRUGGLES_WITH",
-            "MASTERED",
-            "CONFUSED_WITH",
-            "LEARNED_FROM",
-            "PARTICIPATED_IN",
-            "RELATED_TO",
-        ]
-        for edge in expected_edges:
-            assert edge in EDGE_TYPES, f"Missing edge type: {edge}"
-
-    def test_edge_type_map_has_child_relationships(self):
-        """Test that child relationships are properly mapped."""
-        child_relationships = [
-            ("Child", "Phoneme"),
-            ("Child", "ReadingRule"),
-            ("Child", "WordFamily"),
-            ("Child", "Morpheme"),
-            ("Child", "ReadingSession"),
-        ]
-        for relationship in child_relationships:
-            assert relationship in EDGE_TYPE_MAP, f"Missing relationship: {relationship}"
-
-
-class TestEnums:
-    """Test enum definitions."""
-
-    def test_phoneme_categories(self):
-        """Test PhonemeCategory enum values."""
-        assert PhonemeCategory.DIGRAPH.value == "digraph"
-        assert PhonemeCategory.BLEND.value == "blend"
-        assert PhonemeCategory.VOWEL_TEAM.value == "vowel_team"
-
-    def test_trend_directions(self):
-        """Test TrendDirection enum values."""
-        assert TrendDirection.IMPROVING.value == "improving"
-        assert TrendDirection.DECLINING.value == "declining"
-        assert TrendDirection.STABLE.value == "stable"
-        assert TrendDirection.NEW.value == "new"
-
-    def test_mastery_levels(self):
-        """Test MasteryLevel enum values."""
-        assert MasteryLevel.MASTERED.value == "mastered"
-        assert MasteryLevel.LEARNING.value == "learning"
-        assert MasteryLevel.NEEDS_PRACTICE.value == "needs_practice"
+    def test_persisted_enum_values_are_exact(self):
+        assert {member.name: member.value for member in PhonemeCategory} == {
+            "CONSONANT": "consonant",
+            "VOWEL": "vowel",
+            "DIGRAPH": "digraph",
+            "BLEND": "blend",
+            "VOWEL_TEAM": "vowel_team",
+            "R_CONTROLLED": "r_controlled",
+            "DIPHTHONG": "diphthong",
+        }
+        assert {member.name: member.value for member in TrendDirection} == {
+            "IMPROVING": "improving",
+            "STABLE": "stable",
+            "DECLINING": "declining",
+            "NEW": "new",
+        }
+        assert {member.name: member.value for member in MasteryLevel} == {
+            "NOT_PRACTICED": "not_practiced",
+            "NEEDS_PRACTICE": "needs_practice",
+            "LEARNING": "learning",
+            "MASTERED": "mastered",
+        }
 
 
 class TestReadingTutorMemoryClient:
@@ -362,7 +253,6 @@ class TestReadingTutorMemoryClient:
     @pytest.mark.asyncio
     async def test_get_tutor_context(self, memory_client, mock_graphiti):
         """Test getting complete tutor context."""
-        # Mock search results
         mock_edge = MagicMock()
         mock_edge.fact = "Child struggles with 'th' sounds"
         mock_graphiti.search.return_value = [mock_edge]
@@ -371,8 +261,15 @@ class TestReadingTutorMemoryClient:
             "child_123", current_word="the"
         )
 
-        # Should have called search multiple times (struggles, mastery, word context)
-        assert mock_graphiti.search.call_count >= 2
+        assert context == (
+            "KNOWN STRUGGLES (from memory):\n"
+            "- Child struggles with 'th' sounds\n\n"
+            "MASTERED CONCEPTS (from memory):\n"
+            "- Child struggles with 'th' sounds\n\n"
+            "WORD CONTEXT ('the'):\n\n"
+            "- Child struggles with 'th' sounds"
+        )
+        assert mock_graphiti.search.call_count == 3
 
     @pytest.mark.asyncio
     async def test_uninitialized_client_raises(self):

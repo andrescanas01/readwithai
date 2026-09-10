@@ -4,7 +4,7 @@ This module consolidates tool schemas, system prompt templates, and phonics
 explanations that were previously duplicated across tutor.py, realtime/base.py,
 and realtime/openai_provider.py.
 
-Based on the Science of Reading principles and Castles et al. (2018) 
+Based on the Science of Reading principles and Castles et al. (2018)
 "Ending the Reading Wars" - prioritizing transferable learning.
 """
 
@@ -13,7 +13,9 @@ from __future__ import annotations
 import json
 import logging
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, Iterable, List
+
+from .logging_utils import log_sanitized_exception
 
 logger = logging.getLogger(__name__)
 
@@ -34,24 +36,29 @@ def _load_phonics_rules() -> Dict[str, Any]:
         with open(_DATA_DIR / "phonics_rules.json", "r") as f:
             _PHONICS_RULES_CACHE = json.load(f)
     except Exception as e:
-        logger.warning(f"Failed to load phonics_rules.json: {e}")
+        log_sanitized_exception(
+            logger,
+            "Failed to load phonics_rules.json",
+            e,
+            level=logging.WARNING,
+        )
         _PHONICS_RULES_CACHE = {}
     return _PHONICS_RULES_CACHE
 
 
 def get_phonics_explanation(strategy: str) -> str:
     """Get kid-friendly explanation for a phonics strategy.
-    
+
     Args:
-        strategy: One of "silent_e", "vowel_team", "r_controlled", 
-                  "consonant_blend", "digraph", "syllable_division", 
+        strategy: One of "silent_e", "vowel_team", "r_controlled",
+                  "consonant_blend", "digraph", "syllable_division",
                   "compound_word", "schwa_vowel"
-    
+
     Returns:
         Kid-friendly explanation string.
     """
     rules = _load_phonics_rules()
-    
+
     # Map strategy names to rule keys in JSON
     strategy_to_key = {
         "silent_e": "silent_e",
@@ -63,7 +70,7 @@ def get_phonics_explanation(strategy: str) -> str:
         "compound_word": "compound_words",
         "schwa_vowel": "schwa",
     }
-    
+
     # Fallback explanations if JSON not loaded
     fallbacks = {
         "silent_e": "When there's an E at the end that doesn't make a sound, it makes the first vowel say its name!",
@@ -75,11 +82,13 @@ def get_phonics_explanation(strategy: str) -> str:
         "compound_word": "This is actually TWO words put together! Can you find them?",
         "schwa_vowel": "This vowel makes a lazy 'uh' sound because it's in an unstressed part!",
     }
-    
+
     key = strategy_to_key.get(strategy, strategy)
     rule_data = rules.get(key, {})
-    
-    return rule_data.get("kid_friendly", fallbacks.get(strategy, "Let's look at how this word works!"))
+
+    return rule_data.get(
+        "kid_friendly", fallbacks.get(strategy, "Let's look at how this word works!")
+    )
 
 
 # =============================================================================
@@ -120,6 +129,7 @@ def get_age_guidance(age: int | None) -> str:
     if age <= 8:
         return AGE_GUIDANCE["middle"]
     return AGE_GUIDANCE["older"]
+
 
 TRANSFER_PRIORITY_RULES = """
 === TRANSFER PRIORITY ORDER (MOST IMPORTANT!) ===
@@ -205,6 +215,10 @@ def build_base_system_prompt(child_age: int | None = None) -> str:
 
 # Tool metadata with descriptions and parameters
 # This is the single source of truth for all tool definitions
+TOOL_ARGUMENT_MAX_STRING_LENGTH = 500
+TOOL_ARGUMENT_MAX_ARRAY_LENGTH = 12
+TOOL_FAMILY_EXAMPLES_MAX_LENGTH = 3
+
 TUTOR_TOOLS: List[Dict[str, Any]] = [
     # Visual attention (always first)
     {
@@ -213,8 +227,16 @@ TUTOR_TOOLS: List[Dict[str, Any]] = [
         "category": "micro",
         "parameters": {
             "word": {"type": "string", "required": True},
-            "style": {"type": "string", "enum": ["pulse", "karaoke", "highlight"], "required": False},
-            "display_word_large": {"type": "boolean", "description": "Set to true to display the word in big bold letters.", "required": False},
+            "style": {
+                "type": "string",
+                "enum": ["pulse", "karaoke", "highlight"],
+                "required": False,
+            },
+            "display_word_large": {
+                "type": "boolean",
+                "description": "Set to true to display the word in big bold letters.",
+                "required": False,
+            },
         },
     },
     # Transfer tools (prioritize these!)
@@ -226,12 +248,29 @@ TUTOR_TOOLS: List[Dict[str, Any]] = [
             "word": {"type": "string", "required": True},
             "strategy": {
                 "type": "string",
-                "enum": ["silent_e", "vowel_team", "r_controlled", "consonant_blend", "digraph", "syllable_division", "compound_word", "schwa_vowel"],
+                "enum": [
+                    "silent_e",
+                    "vowel_team",
+                    "r_controlled",
+                    "consonant_blend",
+                    "digraph",
+                    "syllable_division",
+                    "compound_word",
+                    "schwa_vowel",
+                ],
                 "description": "The phonics pattern to teach",
                 "required": True,
             },
-            "explanation": {"type": "string", "description": "Kid-friendly rule explanation", "required": True},
-            "pattern_highlight": {"type": "string", "description": "The specific letters showing the pattern (e.g., 'a_e' for silent-e)", "required": False},
+            "explanation": {
+                "type": "string",
+                "description": "Kid-friendly rule explanation",
+                "required": True,
+            },
+            "pattern_highlight": {
+                "type": "string",
+                "description": "The specific letters showing the pattern (e.g., 'a_e' for silent-e)",
+                "required": False,
+            },
         },
     },
     {
@@ -239,10 +278,26 @@ TUTOR_TOOLS: List[Dict[str, Any]] = [
         "description": "Use a KNOWN word to help decode an unknown word with the same pattern. Based on the Self-Teaching Hypothesis - leverage existing knowledge!",
         "category": "transfer",
         "parameters": {
-            "target_word": {"type": "string", "description": "The word the child is trying to read", "required": True},
-            "known_word": {"type": "string", "description": "A simpler word the child likely knows with the same pattern", "required": True},
-            "shared_pattern": {"type": "string", "description": "The rime or pattern they share (e.g., '-at', '-ight', '-tion')", "required": True},
-            "explanation": {"type": "string", "description": "Kid-friendly explanation of the connection", "required": True},
+            "target_word": {
+                "type": "string",
+                "description": "The word the child is trying to read",
+                "required": True,
+            },
+            "known_word": {
+                "type": "string",
+                "description": "A simpler word the child likely knows with the same pattern",
+                "required": True,
+            },
+            "shared_pattern": {
+                "type": "string",
+                "description": "The rime or pattern they share (e.g., '-at', '-ight', '-tion')",
+                "required": True,
+            },
+            "explanation": {
+                "type": "string",
+                "description": "Kid-friendly explanation of the connection",
+                "required": True,
+            },
         },
     },
     {
@@ -250,8 +305,16 @@ TUTOR_TOOLS: List[Dict[str, Any]] = [
         "description": "Show that this word belongs to a FAMILY with the same spelling pattern. Builds orthographic knowledge that transfers to many words!",
         "category": "transfer",
         "parameters": {
-            "target_word": {"type": "string", "description": "The word the child is trying to read", "required": True},
-            "family_pattern": {"type": "string", "description": "The pattern (e.g., '-ight', '-tion', '-ould', '-ake')", "required": True},
+            "target_word": {
+                "type": "string",
+                "description": "The word the child is trying to read",
+                "required": True,
+            },
+            "family_pattern": {
+                "type": "string",
+                "description": "The pattern (e.g., '-ight', '-tion', '-ould', '-ake')",
+                "required": True,
+            },
             "family_examples": {
                 "type": "array",
                 "items": {"type": "string"},
@@ -266,12 +329,36 @@ TUTOR_TOOLS: List[Dict[str, Any]] = [
         "category": "transfer",
         "parameters": {
             "word": {"type": "string", "required": True},
-            "prefix": {"type": "string", "description": "The prefix if present (e.g., 'un', 're', 'pre', 'dis')", "required": False},
-            "root": {"type": "string", "description": "The root/base word", "required": True},
-            "suffix": {"type": "string", "description": "The suffix if present (e.g., 'ing', 'ed', 'ly', 'ful')", "required": False},
-            "prefix_meaning": {"type": "string", "description": "Kid-friendly meaning of prefix", "required": False},
-            "suffix_meaning": {"type": "string", "description": "Kid-friendly meaning of suffix", "required": False},
-            "word_meaning": {"type": "string", "description": "How the parts combine to make meaning", "required": False},
+            "prefix": {
+                "type": "string",
+                "description": "The prefix if present (e.g., 'un', 're', 'pre', 'dis')",
+                "required": False,
+            },
+            "root": {
+                "type": "string",
+                "description": "The root/base word",
+                "required": True,
+            },
+            "suffix": {
+                "type": "string",
+                "description": "The suffix if present (e.g., 'ing', 'ed', 'ly', 'ful')",
+                "required": False,
+            },
+            "prefix_meaning": {
+                "type": "string",
+                "description": "Kid-friendly meaning of prefix",
+                "required": False,
+            },
+            "suffix_meaning": {
+                "type": "string",
+                "description": "Kid-friendly meaning of suffix",
+                "required": False,
+            },
+            "word_meaning": {
+                "type": "string",
+                "description": "How the parts combine to make meaning",
+                "required": False,
+            },
         },
     },
     # Phoneme-level tools
@@ -281,10 +368,26 @@ TUTOR_TOOLS: List[Dict[str, Any]] = [
         "category": "phoneme",
         "parameters": {
             "word": {"type": "string", "required": True},
-            "grapheme": {"type": "string", "description": "The letters to focus on (e.g., 'ch', 'oa')", "required": True},
-            "sound_label": {"type": "string", "description": "Kid-friendly sound label (e.g., 'ch', 'oh', 'short a')", "required": False},
-            "rule_explanation": {"type": "string", "description": "Short kid-friendly explanation", "required": False},
-            "say_this": {"type": "string", "description": "Exactly what the tutor should say out loud", "required": True},
+            "grapheme": {
+                "type": "string",
+                "description": "The letters to focus on (e.g., 'ch', 'oa')",
+                "required": True,
+            },
+            "sound_label": {
+                "type": "string",
+                "description": "Kid-friendly sound label (e.g., 'ch', 'oh', 'short a')",
+                "required": False,
+            },
+            "rule_explanation": {
+                "type": "string",
+                "description": "Short kid-friendly explanation",
+                "required": False,
+            },
+            "say_this": {
+                "type": "string",
+                "description": "Exactly what the tutor should say out loud",
+                "required": True,
+            },
         },
     },
     {
@@ -308,7 +411,11 @@ TUTOR_TOOLS: List[Dict[str, Any]] = [
         "category": "support",
         "parameters": {
             "word": {"type": "string", "required": True},
-            "speed": {"type": "number", "description": "Playback speed (0.5-1.0, default 0.75)", "required": False},
+            "speed": {
+                "type": "number",
+                "description": "Playback speed (0.5-1.0, default 0.75)",
+                "required": False,
+            },
         },
     },
     {
@@ -317,7 +424,11 @@ TUTOR_TOOLS: List[Dict[str, Any]] = [
         "category": "support",
         "parameters": {
             "word": {"type": "string", "required": True},
-            "message": {"type": "string", "description": "Empathetic message like 'That's a tricky one!'", "required": True},
+            "message": {
+                "type": "string",
+                "description": "Empathetic message like 'That's a tricky one!'",
+                "required": True,
+            },
         },
     },
     {
@@ -325,9 +436,21 @@ TUTOR_TOOLS: List[Dict[str, Any]] = [
         "description": "Compare two similar-sounding words to highlight the difference. Use for vowel or consonant confusion.",
         "category": "support",
         "parameters": {
-            "target_word": {"type": "string", "description": "The correct word the child should read", "required": True},
-            "confusable_word": {"type": "string", "description": "The similar word they might be confusing it with", "required": True},
-            "focus_sound": {"type": "string", "description": "The phoneme that differs between the words", "required": False},
+            "target_word": {
+                "type": "string",
+                "description": "The correct word the child should read",
+                "required": True,
+            },
+            "confusable_word": {
+                "type": "string",
+                "description": "The similar word they might be confusing it with",
+                "required": True,
+            },
+            "focus_sound": {
+                "type": "string",
+                "description": "The phoneme that differs between the words",
+                "required": False,
+            },
         },
     },
     # Last resort
@@ -347,7 +470,11 @@ TUTOR_TOOLS: List[Dict[str, Any]] = [
         "parameters": {
             "word": {"type": "string", "required": True},
             "sounds_count": {"type": "integer", "required": True},
-            "tricky_part": {"type": "string", "description": "The part of the word that doesn't follow rules", "required": False},
+            "tricky_part": {
+                "type": "string",
+                "description": "The part of the word that doesn't follow rules",
+                "required": False,
+            },
         },
     },
     {
@@ -376,7 +503,11 @@ TUTOR_TOOLS: List[Dict[str, Any]] = [
         "category": "feedback",
         "parameters": {
             "message": {"type": "string", "required": True},
-            "specific_behavior": {"type": "string", "description": "What did the student do well?", "required": False},
+            "specific_behavior": {
+                "type": "string",
+                "description": "What did the student do well?",
+                "required": False,
+            },
         },
     },
     {
@@ -390,9 +521,79 @@ TUTOR_TOOLS: List[Dict[str, Any]] = [
 ]
 
 
+def build_tutor_decision_tool_catalog(
+    allowed_tools: Iterable[str] | None = None,
+) -> str:
+    """Return a compact, deterministic catalog for structured tutor prompts.
+
+    ``TutorDecision.tool_args`` is intentionally provider-neutral, so its top-level
+    JSON schema cannot express a different argument schema for every tool. Keep the
+    model-facing catalog derived from the canonical registry to prevent prompt/schema
+    drift and invented enum values; the server still performs authoritative semantic
+    validation before executing anything.
+    """
+
+    allowed = set(allowed_tools) if allowed_tools is not None else None
+    known = {str(tool["name"]) for tool in TUTOR_TOOLS}
+    if allowed is not None and not allowed.issubset(known):
+        raise ValueError(f"unknown tutor tools requested: {sorted(allowed - known)}")
+    catalog: list[dict[str, Any]] = []
+    for tool in TUTOR_TOOLS:
+        if allowed is not None and tool["name"] not in allowed:
+            continue
+        arguments: dict[str, dict[str, Any]] = {}
+        for argument_name, argument in tool.get("parameters", {}).items():
+            specification: dict[str, Any] = {
+                "type": argument["type"],
+                "required": bool(argument.get("required", False)),
+            }
+            if "enum" in argument:
+                specification["allowed_values"] = argument["enum"]
+            arguments[argument_name] = specification
+        catalog.append(
+            {
+                "name": tool["name"],
+                "description": tool["description"],
+                "arguments": arguments,
+            }
+        )
+    return json.dumps(catalog, ensure_ascii=True, separators=(",", ":"), sort_keys=True)
+
+
+def _parameter_json_schema(
+    param_name: str, param_info: Dict[str, Any]
+) -> Dict[str, Any]:
+    """Project canonical semantic bounds into provider/browser JSON Schema."""
+
+    value_type = param_info["type"]
+    prop: Dict[str, Any] = {"type": value_type}
+    if "description" in param_info:
+        prop["description"] = param_info["description"]
+    if "enum" in param_info:
+        prop["enum"] = param_info["enum"]
+    if value_type == "string":
+        prop["maxLength"] = TOOL_ARGUMENT_MAX_STRING_LENGTH
+        if param_info.get("required", False):
+            prop["minLength"] = 1
+    if value_type == "array" and "items" in param_info:
+        prop["items"] = param_info["items"]
+        prop["maxItems"] = (
+            TOOL_FAMILY_EXAMPLES_MAX_LENGTH
+            if param_name == "family_examples"
+            else TOOL_ARGUMENT_MAX_ARRAY_LENGTH
+        )
+        if param_info.get("required", False):
+            prop["minItems"] = 1
+    if param_name == "speed":
+        prop.update({"minimum": 0.5, "maximum": 1.0})
+    if param_name == "sounds_count":
+        prop.update({"minimum": 1, "maximum": 20})
+    return prop
+
+
 def get_tools_for_openai_chat() -> List[Dict[str, Any]]:
     """Convert tool definitions to OpenAI Chat Completions API format.
-    
+
     Returns list of tool objects with type="function" wrapper.
     """
     result = []
@@ -400,45 +601,43 @@ def get_tools_for_openai_chat() -> List[Dict[str, Any]]:
         # Build properties dict
         properties = {}
         required = []
-        
+
         for param_name, param_info in tool.get("parameters", {}).items():
-            prop = {"type": param_info["type"]}
-            if "description" in param_info:
-                prop["description"] = param_info["description"]
-            if "enum" in param_info:
-                prop["enum"] = param_info["enum"]
-            if param_info["type"] == "array" and "items" in param_info:
-                prop["items"] = param_info["items"]
-            properties[param_name] = prop
-            
+            properties[param_name] = _parameter_json_schema(param_name, param_info)
+
             if param_info.get("required", False):
                 required.append(param_name)
-        
-        result.append({
-            "type": "function",
-            "function": {
-                "name": tool["name"],
-                "description": tool["description"],
-                "parameters": {
-                    "type": "object",
-                    "properties": properties,
-                    "required": required,
+
+        result.append(
+            {
+                "type": "function",
+                "function": {
+                    "name": tool["name"],
+                    "description": tool["description"],
+                    "parameters": {
+                        "type": "object",
+                        "properties": properties,
+                        "required": required,
+                        "additionalProperties": False,
+                    },
                 },
-            },
-        })
-    
+            }
+        )
+
     return result
 
 
-def get_tools_for_openai_realtime(include_session_control: bool = True) -> List[Dict[str, Any]]:
+def get_tools_for_openai_realtime(
+    include_session_control: bool = True,
+) -> List[Dict[str, Any]]:
     """Convert tool definitions to OpenAI Realtime API format.
-    
+
     The Realtime API uses a simpler format without the "type": "function" wrapper.
     Also filters to tools most relevant for conversational tutoring.
-    
+
     Args:
         include_session_control: Whether to include end_tutoring_session tool.
-    
+
     Returns list of tool objects for Realtime API.
     """
     # Realtime mode uses a subset of tools
@@ -452,72 +651,72 @@ def get_tools_for_openai_realtime(include_session_control: bool = True) -> List[
         "model_blending_assist",
         "supply_word_model",
     ]
-    
+
     result = []
     for tool in TUTOR_TOOLS:
         if tool["name"] not in realtime_tools:
             continue
-            
+
         # Build properties dict
         properties = {}
         required = []
-        
+
         for param_name, param_info in tool.get("parameters", {}).items():
             # Skip 'word' parameter for realtime - it's injected from context
             if param_name == "word":
                 continue
-                
-            prop = {"type": param_info["type"]}
-            if "description" in param_info:
-                prop["description"] = param_info["description"]
-            if "enum" in param_info:
-                prop["enum"] = param_info["enum"]
-            if param_info["type"] == "array" and "items" in param_info:
-                prop["items"] = param_info["items"]
-            properties[param_name] = prop
-            
+
+            properties[param_name] = _parameter_json_schema(param_name, param_info)
+
             if param_info.get("required", False) and param_name != "word":
                 required.append(param_name)
-        
-        result.append({
-            "type": "function",
-            "name": tool["name"],
-            "description": tool["description"],
-            "parameters": {
-                "type": "object",
-                "properties": properties,
-                "required": required,
-            },
-        })
-    
+
+        result.append(
+            {
+                "type": "function",
+                "name": tool["name"],
+                "description": tool["description"],
+                "parameters": {
+                    "type": "object",
+                    "properties": properties,
+                    "required": required,
+                    "additionalProperties": False,
+                },
+            }
+        )
+
     # Add session control tool for realtime
     if include_session_control:
-        result.append({
-            "type": "function",
-            "name": "end_tutoring_session",
-            "description": "End tutoring and advance to next word if successful. MUST call when child reads correctly!",
-            "parameters": {
-                "type": "object",
-                "properties": {
-                    "success": {
-                        "type": "boolean",
-                        "description": "True if child read the word correctly"
+        result.append(
+            {
+                "type": "function",
+                "name": "end_tutoring_session",
+                "description": "End tutoring and advance to next word if successful. MUST call when child reads correctly!",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "success": {
+                            "type": "boolean",
+                            "description": "True if child read the word correctly",
+                        },
+                        "reason": {
+                            "type": "string",
+                            "description": "Reason for ending",
+                            "enum": ["word_correct", "child_skip"],
+                        },
                     },
-                    "reason": {
-                        "type": "string",
-                        "description": "Reason for ending"
-                    }
+                    "required": ["success", "reason"],
+                    "additionalProperties": False,
                 },
-                "required": ["success", "reason"]
             }
-        })
-    
+        )
+
     return result
 
 
 def get_tool_names_by_category(category: str) -> List[str]:
     """Get tool names for a specific category.
-    
+
     Categories: "micro", "transfer", "phoneme", "support", "terminal", "macro", "feedback"
     """
     return [t["name"] for t in TUTOR_TOOLS if t.get("category") == category]
@@ -539,6 +738,10 @@ __all__ = [
     "get_age_guidance",
     # Tool definitions
     "TUTOR_TOOLS",
+    "TOOL_ARGUMENT_MAX_STRING_LENGTH",
+    "TOOL_ARGUMENT_MAX_ARRAY_LENGTH",
+    "TOOL_FAMILY_EXAMPLES_MAX_LENGTH",
+    "build_tutor_decision_tool_catalog",
     "get_tools_for_openai_chat",
     "get_tools_for_openai_realtime",
     "get_tool_names_by_category",

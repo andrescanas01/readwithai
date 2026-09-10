@@ -1,9 +1,6 @@
 """Tests for database initialization and connection management."""
 
-import sqlite3
-from pathlib import Path
 
-import pytest
 
 
 def test_database_initialization(test_db):

@@ -13,12 +13,12 @@ logger = logging.getLogger(__name__)
 
 # Database file path
 DATABASE_DIR = Path(__file__).parent.parent / "data"
-DATABASE_PATH = DATABASE_DIR / "readwithai.db"
+DATABASE_PATH = Path(os.environ.get("READWITHAI_DB_PATH", str(DATABASE_DIR / "readwithai.db")))
 
 
 def get_db_path() -> Path:
     """Get the database path, creating the directory if needed."""
-    DATABASE_DIR.mkdir(parents=True, exist_ok=True)
+    DATABASE_PATH.parent.mkdir(parents=True, exist_ok=True)
     return DATABASE_PATH
 
 
@@ -114,6 +114,15 @@ def init_database() -> None:
         cursor.execute("CREATE INDEX IF NOT EXISTS idx_known_words_user ON known_words(user_id)")
         cursor.execute("CREATE INDEX IF NOT EXISTS idx_user_stories_user ON user_stories(user_id)")
         cursor.execute("CREATE INDEX IF NOT EXISTS idx_auth_tokens_token ON auth_tokens(token)")
+
+        from .reading_progress import initialize_schema
+        initialize_schema(conn)
+        from .learning_words import initialize_schema as initialize_learning_schema
+        initialize_learning_schema(conn)
+        from .reading_preferences import initialize_schema as initialize_preferences_schema
+        initialize_preferences_schema(conn)
+        from .reading_practice import initialize_schema as initialize_practice_schema
+        initialize_practice_schema(conn)
         cursor.execute("CREATE INDEX IF NOT EXISTS idx_auth_tokens_user ON auth_tokens(user_id)")
 
         conn.commit()

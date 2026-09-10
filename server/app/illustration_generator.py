@@ -6,13 +6,15 @@ using Gemini's image generation capabilities (Nano Banana).
 
 from __future__ import annotations
 
-import asyncio
 import io
 import logging
 import os
 from typing import Optional
 
+from .logging_utils import log_sanitized_exception
+
 logger = logging.getLogger(__name__)
+_API_KEY_UNSET = object()
 
 # Model for image generation (Gemini 2.5 Flash Image - "nano banana")
 IMAGE_MODEL = "gemini-2.5-flash-image"
@@ -25,13 +27,13 @@ class IllustrationGenerator:
     consistent children's book style illustrations.
     """
 
-    def __init__(self, api_key: Optional[str] = None):
+    def __init__(self, api_key: str | None | object = _API_KEY_UNSET):
         """Initialize the illustration generator.
 
         Args:
             api_key: Gemini API key. If not provided, reads from GEMINI_API_KEY env var.
         """
-        self.api_key = api_key or os.getenv("GEMINI_API_KEY")
+        self.api_key = os.getenv("GEMINI_API_KEY") if api_key is _API_KEY_UNSET else api_key
         if not self.api_key:
             logger.warning(
                 "GEMINI_API_KEY not set. Illustration generation will fail."
@@ -117,7 +119,7 @@ Style requirements:
             client = self._get_client()
             prompt = self._build_prompt(page_text, story_title, style)
 
-            logger.info(f"Generating illustration for: {page_text[:50]}...")
+            logger.info("Generating illustration from story context chars=%s", len(page_text))
 
             # Use async client for non-blocking operation
             response = await client.aio.models.generate_content(
@@ -151,7 +153,7 @@ Style requirements:
             return None
 
         except Exception as e:
-            logger.error(f"Illustration generation failed: {e}")
+            log_sanitized_exception(logger, "Illustration generation failed", e)
             return None
 
     async def close(self):
@@ -185,7 +187,7 @@ async def generate_page_illustration(
     Returns:
         PNG image bytes if successful, None otherwise.
     """
-    generator = IllustrationGenerator(api_key=api_key)
+    generator = IllustrationGenerator() if api_key is None else IllustrationGenerator(api_key=api_key)
     try:
         return await generator.generate_illustration(page_text, story_title, style)
     finally:

@@ -9,11 +9,12 @@ from __future__ import annotations
 
 import json
 import logging
-import re
 from dataclasses import dataclass, field
 from pathlib import Path
 from time import time
-from typing import Any, Dict, List, Optional, Set, Tuple
+from typing import Any, Dict, List, Optional, Tuple
+
+from .logging_utils import log_sanitized_exception
 
 logger = logging.getLogger(__name__)
 
@@ -27,7 +28,12 @@ def _load_json(filename: str) -> Dict[str, Any]:
         with open(_DATA_DIR / filename, "r") as f:
             return json.load(f)
     except Exception as e:
-        logger.warning(f"Failed to load {filename}: {e}")
+        log_sanitized_exception(
+            logger,
+            f"Failed to load concept data file={filename}",
+            e,
+            level=logging.WARNING,
+        )
         return {}
 
 
@@ -176,8 +182,9 @@ class ConceptTracker:
         mastery = self._get_or_create(concept_type, concept_id)
         mastery.record_teaching(word)
         logger.info(
-            f"CONCEPT_TRACKER: Taught {concept_type}:{concept_id} "
-            f"for word '{word}' (taught {mastery.times_taught}x)"
+            "CONCEPT_TRACKER: Taught concept_type=%s times_taught=%s",
+            concept_type,
+            mastery.times_taught,
         )
 
     def record_word_success(self, word: str) -> None:
@@ -186,7 +193,7 @@ class ConceptTracker:
         for concept_type, concept_id in concepts:
             mastery = self._get_or_create(concept_type, concept_id)
             mastery.record_success(word)
-            logger.debug(f"CONCEPT_TRACKER: Success on {concept_type}:{concept_id} for '{word}'")
+            logger.debug("CONCEPT_TRACKER: Success concept_type=%s", concept_type)
 
     def record_word_failure(self, word: str) -> None:
         """Record failed reading of a word - notes concepts that need work."""
@@ -194,7 +201,7 @@ class ConceptTracker:
         for concept_type, concept_id in concepts:
             mastery = self._get_or_create(concept_type, concept_id)
             mastery.record_failure(word)
-            logger.debug(f"CONCEPT_TRACKER: Failure on {concept_type}:{concept_id} for '{word}'")
+            logger.debug("CONCEPT_TRACKER: Failure concept_type=%s", concept_type)
 
     def detect_concepts_in_word(self, word: str) -> List[Tuple[str, str]]:
         """Detect which concepts apply to a given word.

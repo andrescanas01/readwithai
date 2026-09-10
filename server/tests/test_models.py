@@ -2,7 +2,6 @@
 
 from datetime import date
 
-import pytest
 
 
 class TestUserOperations:
@@ -123,25 +122,16 @@ class TestProfileOperations:
 class TestKnownWordsOperations:
     """Tests for known words operations."""
 
-    def test_add_known_words(self, sample_user):
-        """Test adding known words."""
-        from app import models
-
-        words = ["cat", "dog", "run"]
-        count = models.add_known_words(sample_user.id, words)
-        assert count == 3
-
     def test_add_known_words_lowercase(self, sample_user):
         """Test that words are stored lowercase."""
         from app import models
 
         words = ["CAT", "Dog", "RuN"]
-        models.add_known_words(sample_user.id, words)
+        count = models.add_known_words(sample_user.id, words)
 
+        assert count == 3
         stored_words = models.get_known_words(sample_user.id)
-        assert "cat" in stored_words
-        assert "dog" in stored_words
-        assert "run" in stored_words
+        assert stored_words == ["cat", "dog", "run"]
 
     def test_add_duplicate_words(self, sample_user):
         """Test that duplicate words are ignored."""
@@ -160,9 +150,7 @@ class TestKnownWordsOperations:
         from app import models
 
         words = models.get_known_words(sample_user_with_words.id)
-        assert len(words) == 8
-        assert "the" in words
-        assert "cat" in words
+        assert words == ["cat", "dog", "mat", "on", "run", "sat", "see", "the"]
 
     def test_get_known_words_empty(self, sample_user):
         """Test getting words when none exist."""
@@ -195,6 +183,16 @@ class TestKnownWordsOperations:
         words = ["new", "story", "words"]
         count = models.add_known_words(sample_user.id, words, source="story_completion")
         assert count == 3
+        with models.get_db() as conn:
+            rows = conn.execute(
+                "SELECT word, source FROM known_words WHERE user_id = ? ORDER BY word",
+                (sample_user.id,),
+            ).fetchall()
+        assert [(row["word"], row["source"]) for row in rows] == [
+            ("new", "story_completion"),
+            ("story", "story_completion"),
+            ("words", "story_completion"),
+        ]
 
 
 class TestUserStoriesOperations:
@@ -229,7 +227,12 @@ class TestUserStoriesOperations:
 
         story = models.get_user_story(created.id)
         assert story is not None
+        assert story.id == created.id
+        assert story.user_id == sample_user.id
         assert story.title == "Test Story"
+        assert story.content == "Test content"
+        assert story.new_words == []
+        assert story.completed is False
 
     def test_get_user_stories(self, sample_user):
         """Test retrieving all stories for a user."""
@@ -241,7 +244,13 @@ class TestUserStoriesOperations:
         models.create_user_story(sample_user.id, "Story 3", "Content 3", ["word2"])
 
         stories = models.get_user_stories(sample_user.id)
-        assert len(stories) == 3
+        assert {
+            (story.title, story.content, tuple(story.new_words)) for story in stories
+        } == {
+            ("Story 1", "Content 1", ()),
+            ("Story 2", "Content 2", ("word1",)),
+            ("Story 3", "Content 3", ("word2",)),
+        }
 
     def test_get_user_stories_empty(self, sample_user):
         """Test getting stories when none exist."""
@@ -271,13 +280,6 @@ class TestUserStoriesOperations:
 
 class TestAuthTokenOperations:
     """Tests for auth token operations."""
-
-    def test_create_auth_token(self, sample_user):
-        """Test creating an auth token."""
-        from app import models
-
-        success = models.create_auth_token(sample_user.id, "test_token_123")
-        assert success is True
 
     def test_create_duplicate_token(self, sample_user):
         """Test that duplicate tokens are rejected."""

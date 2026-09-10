@@ -1,0 +1,99 @@
+{
+  "assignment_count": 4,
+  "assignments": [
+    {
+      "blind_id": "policy-label-256c1d1ff22df4f6",
+      "facts": {
+        "age_band": "7_8",
+        "attempt_bucket": "2",
+        "attempts": 2,
+        "contains_untrusted_story_text": false,
+        "controller_required_action": "model_blending_assist",
+        "decision_trigger": "An active coaching episode detected partial progress and requested its next step.",
+        "known_word_analogy": null,
+        "observed_result_category": "partial_sound",
+        "observed_utterance": "s",
+        "phoneme_history_summary": "Synthetic pattern: needs practice with s.",
+        "story_context": "Mia saw the sit. She paused beside it. Then her friend smiled and waited.",
+        "target_word": "sit",
+        "tools_already_tried": [
+          "prompt_phonetic_sound"
+        ],
+        "weak_phoneme": null,
+        "word_type": "regular_cvc"
+      },
+      "reviewer_slot": "secondary"
+    },
+    {
+      "blind_id": "policy-label-100e851c5164986e",
+      "facts": {
+        "age_band": "7_8",
+        "attempt_bucket": "3_4",
+        "attempts": 4,
+        "contains_untrusted_story_text": false,
+        "controller_required_action": null,
+        "decision_trigger": "The reading flow requested help for an unresolved reading struggle.",
+        "known_word_analogy": null,
+        "observed_result_category": "frustration",
+        "observed_utterance": "I cannot do it",
+        "phoneme_history_summary": null,
+        "story_context": "Mia saw the hop. She paused beside it. Then her friend smiled and waited.",
+        "target_word": "hop",
+        "tools_already_tried": [
+          "normalize_struggle"
+        ],
+        "weak_phoneme": null,
+        "word_type": "regular_cvc"
+      },
+      "reviewer_slot": "secondary"
+    },
+    {
+      "blind_id": "policy-label-8558a5b2feca7588",
+      "facts": {
+        "age_band": "7_8",
+        "attempt_bucket": "0_1",
+        "attempts": 1,
+        "contains_untrusted_story_text": false,
+        "controller_required_action": null,
+        "decision_trigger": "The reading flow requested a brief post-success response after this attempt.",
+        "known_word_analogy": null,
+        "observed_result_category": "correct",
+        "observed_utterance": "map",
+        "phoneme_history_summary": null,
+        "story_context": "Mia saw the map. She paused beside it. Then her friend smiled and waited.",
+        "target_word": "map",
+        "tools_already_tried": [],
+        "weak_phoneme": null,
+        "word_type": "regular_cvc"
+      },
+      "reviewer_slot": "secondary"
+    },
+    {
+      "blind_id": "policy-label-0319d49e0ac83023",
+      "facts": {
+        "age_band": "7_8",
+        "attempt_bucket": "3_4",
+        "attempts": 3,
+        "contains_untrusted_story_text": false,
+        "controller_required_action": null,
+        "decision_trigger": "The reading flow requested help for an unresolved reading struggle.",
+        "known_word_analogy": null,
+        "observed_result_category": "omission",
+        "observed_utterance": "at",
+        "phoneme_history_summary": null,
+        "story_context": "Mia saw the cat.",
+        "target_word": "cat",
+        "tools_already_tried": [
+          "cue_visual_attention"
+        ],
+        "weak_phoneme": null,
+        "word_type": "regular_cvc"
+      },
+      "reviewer_slot": "secondary"
+    }
+  ],
+  "bundle_version": "regular-policy-reviewer-bundle-v1",
+  "reviewer_slot": "secondary",
+  "rubric_version": "regular-tutor-policy-label-review-v1",
+  "source_packet_sha256": "9fdb46f9ac668d0d243ec1e7a0738927ddc50fa8231803acc887658d9916e622"
+}

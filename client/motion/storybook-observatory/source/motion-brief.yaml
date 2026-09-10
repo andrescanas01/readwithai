@@ -1,0 +1,29 @@
+concept_contract: source/concept-contract.yaml
+identity_bible: source/identity-bible.md
+parameter_space: 2d
+media_access: random
+gesture_policy:
+  unit: continuous
+  inertia: coalesce
+  while_active: retarget
+  boundary: clamp
+  programmatic_navigation: ignore
+storyboard:
+  - The complete static storybook interface appears with its illustrated focal artifacts and custom functional icon family.
+  - Entering the hero reveals a faint route of story-light between creation and mastery.
+  - Pointer position gently relocates a soft pool of light without moving readable content.
+  - Hovering an actionable artifact produces one short, meaning-specific response.
+  - Story progress carries a restrained glint toward the next-reading affordance.
+keyframes:
+  - K0: Centered static composition used for reduced motion and touch-only devices.
+  - K1: Story-light attracted toward the creation side of the hero.
+  - K2: Story-light attracted toward the mastery side of the hero.
+clip_chain: independent
+rest_state: K0
+loop: none
+anchor: fixed-body
+scene_continuity: null
+frame_policy: native
+target_fps: 60
+quality_target: Directly generated true-alpha PNG focal artifacts at 1024px, displayed no larger than their DPR-safe target sizes, plus compositor-friendly CSS motion and compact inline SVG for minor functional controls.
+reduced_motion: K0 with all information, focus states, and hierarchy intact; no entrance, shimmer, orbit, or pointer tracking.

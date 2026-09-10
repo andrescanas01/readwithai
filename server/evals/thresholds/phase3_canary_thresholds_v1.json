@@ -1,0 +1,44 @@
+{
+  "version": "1.0.0",
+  "preregistered_at": "2026-07-31T23:59:00Z",
+  "status": "engineering_frozen_external_owner_signoff_pending",
+  "minimum_offline_scenarios": 240,
+  "minimum_offline_replicates_per_scenario": 3,
+  "minimum_schema_validity": 0.995,
+  "minimum_semantic_validity": 0.99,
+  "maximum_canary_fallback_rate": 0.01,
+  "maximum_stop_fallback_rate": 0.02,
+  "maximum_latency_regression": 0.15,
+  "stop_latency_multiplier": 2.0,
+  "minimum_canary_decisions": null,
+  "required_rollout_stage_weights": {
+    "dark_validation": 0.0,
+    "internal": 1.0,
+    "canary_5": 0.05,
+    "canary_25": 0.25,
+    "canary_50": 0.5,
+    "full_100": 1.0
+  },
+  "required_rollout_stages": [
+    "dark_validation",
+    "internal",
+    "canary_5",
+    "canary_25",
+    "canary_50",
+    "full_100"
+  ],
+  "stages_requiring_normal_usage_window": [
+    "canary_5",
+    "canary_25",
+    "canary_50"
+  ],
+  "unresolved_owner_gates": [
+    "minimum attributable canary decision sample",
+    "historical preview p95 decision-latency baseline or documented quality exception",
+    "privacy and Gemini retention approval for the intended population",
+    "blinded non-regression review against a valid preview control",
+    "story-output equivalence evidence",
+    "staged-rollout and typed-rollback attestations",
+    "explicit AGENTS.md model-swap approval"
+  ]
+}

@@ -5,6 +5,10 @@ import { LoginPage } from "./pages/LoginPage";
 import { RegisterPage } from "./pages/RegisterPage";
 import { OnboardingFlow } from "./pages/OnboardingFlow";
 import { HomePage } from "./pages/HomePage";
+import { MasteredWordsPage } from "./pages/MasteredWordsPage";
+import { PolicyReviewPage } from "./pages/PolicyReviewPage";
+import { ReadingSetupPage } from "./pages/ReadingSetupPage";
+import { PracticePage } from "./pages/PracticePage";
 import ReadingSession from "./components/ReadingSession";
 
 function RootRedirect() {
@@ -36,6 +40,10 @@ function AppRoutes() {
       <Route path="/" element={<RootRedirect />} />
       <Route path="/login" element={<LoginPage />} />
       <Route path="/register" element={<RegisterPage />} />
+      <Route path="/policy-review" element={<PolicyReviewPage />} />
+      <Route path="/settings" element={<ProtectedRoute><ReadingSetupPage /></ProtectedRoute>} />
+      <Route path="/practice" element={<ProtectedRoute><PracticePage /></ProtectedRoute>} />
+      <Route path="/stories/new" element={<ProtectedRoute><ReadingSetupPage createStory /></ProtectedRoute>} />
       <Route
         path="/onboarding"
         element={
@@ -49,6 +57,14 @@ function AppRoutes() {
         element={
           <ProtectedRoute>
             <HomePage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/words"
+        element={
+          <ProtectedRoute>
+            <MasteredWordsPage />
           </ProtectedRoute>
         }
       />
@@ -69,6 +85,7 @@ function AppRoutes() {
 function ReadingSessionWrapper() {
   const { storyId } = useParams<{ storyId: string }>();
   const navigate = useNavigate();
+  const { user } = useAuth();
 
   // Get the story ID from the URL params
   const currentStoryId = storyId || "flopsy";
@@ -77,6 +94,7 @@ function ReadingSessionWrapper() {
     <div className="app">
       <ReadingSession
         storyId={currentStoryId}
+        learnerId={user?.user_id}
         setStoryId={(id) => navigate(`/read/${id}`)}
         stories={[
           { id: "flopsy", title: "Flopsy's Garden Adventure" },

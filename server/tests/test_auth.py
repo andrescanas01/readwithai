@@ -1,6 +1,6 @@
 """Tests for authentication module."""
 
-import pytest
+import base64
 
 
 class TestPasswordHashing:
@@ -14,7 +14,8 @@ class TestPasswordHashing:
         hashed = auth.hash_password(password)
 
         assert hashed != password
-        assert len(hashed) > 0
+        assert hashed.startswith(("$2a$", "$2b$", "$2y$"))
+        assert len(hashed) == 60
 
     def test_hash_password_different_each_time(self, test_db):
         """Test that same password produces different hashes (due to salt)."""
@@ -49,18 +50,15 @@ class TestTokenGeneration:
     """Tests for token generation."""
 
     def test_generate_token_unique(self, test_db):
-        """Test that generated tokens are unique."""
+        """Test that tokens are unique and preserve 256 bits of random payload."""
         from app import auth
 
         tokens = [auth.generate_token() for _ in range(100)]
         assert len(set(tokens)) == 100
-
-    def test_generate_token_length(self, test_db):
-        """Test that tokens have appropriate length."""
-        from app import auth
-
-        token = auth.generate_token()
-        assert len(token) > 20
+        assert all(
+            len(base64.urlsafe_b64decode(token + "=" * (-len(token) % 4))) == 32
+            for token in tokens
+        )
 
 
 class TestUserRegistration:
@@ -75,7 +73,7 @@ class TestUserRegistration:
         assert user is not None
         assert user.username == "newuser"
         assert token is not None
-        assert len(token) > 0
+        assert auth.get_current_user(token) == user
 
     def test_register_user_duplicate(self, test_db):
         """Test that duplicate usernames fail."""
@@ -131,6 +129,7 @@ class TestUserLogin:
         assert user is not None
         assert user.username == "loginuser"
         assert token is not None
+        assert auth.get_current_user(token) == user
 
     def test_login_user_wrong_password(self, test_db):
         """Test login with wrong password."""

@@ -12,12 +12,13 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from typing import Any, Dict, List, Optional
+from typing import List, Optional
 
-from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException
+from fastapi import APIRouter, BackgroundTasks, Header, HTTPException
 from pydantic import BaseModel
 
 from . import models
+from .logging_utils import log_sanitized_exception
 from .stories import get_story
 from .word_bank import extract_story_words, add_words_to_knowledge_base
 
@@ -179,8 +180,9 @@ async def complete_story_with_words(
         story_completed = True  # Conceptually completed
 
     logger.info(
-        f"Story '{story_id}' completed for user {request.user_id}: "
-        f"{words_added}/{total_words} words added to knowledge base"
+        "Story completion recorded words_added=%s total_words=%s",
+        words_added,
+        total_words,
     )
 
     return StoryCompleteWithWordsResponse(
@@ -299,7 +301,7 @@ async def generate_story_illustrations(
             """Generate animation for a page (nested background task)."""
             # Check if animation already exists (unless force regenerate)
             if not force and get_animation_path(story_id, page_num):
-                logger.info(f"Animation already exists for {story_id} page {page_num}, skipping")
+                logger.info("Animation already exists page=%s; skipping", page_num)
                 return
 
             try:
@@ -310,9 +312,13 @@ async def generate_story_illustrations(
                 )
                 if video_bytes:
                     save_animation(story_id, page_num, video_bytes)
-                    logger.info(f"Generated animation for {story_id} page {page_num}")
+                    logger.info("Generated animation page=%s", page_num)
             except Exception as e:
-                logger.error(f"Failed to generate animation for {story_id} page {page_num}: {e}")
+                log_sanitized_exception(
+                    logger,
+                    f"Failed to generate animation page={page_num}",
+                    e,
+                )
 
         for page_data in pages:
             page_num = page_data["page_number"]
@@ -321,7 +327,7 @@ async def generate_story_illustrations(
             # Check if illustration already exists (unless force regenerate)
             existing_path = get_illustration_path(story_id, page_num)
             if not force and existing_path:
-                logger.info(f"Illustration already exists for {story_id} page {page_num}, skipping")
+                logger.info("Illustration already exists page=%s; skipping", page_num)
                 # Still chain animation generation if illustration exists but animation doesn't
                 # Read existing illustration bytes to pass to animation
                 with open(existing_path, "rb") as f:
@@ -338,13 +344,17 @@ async def generate_story_illustrations(
                 )
                 if image_bytes:
                     save_illustration(story_id, page_num, image_bytes)
-                    logger.info(f"Generated illustration for {story_id} page {page_num}")
+                    logger.info("Generated illustration page=%s", page_num)
 
                     # Chain: Start video generation with the illustration as first frame
                     # This runs as a nested background task so we don't block other illustrations
                     asyncio.create_task(chain_animation(page_num, image_bytes, page_text))
             except Exception as e:
-                logger.error(f"Failed to generate illustration for {story_id} page {page_num}: {e}")
+                log_sanitized_exception(
+                    logger,
+                    f"Failed to generate illustration page={page_num}",
+                    e,
+                )
 
     # Start background task
     background_tasks.add_task(generate_all_illustrations)
@@ -457,10 +467,12 @@ async def animate_page(
             )
             if video_bytes:
                 save_animation(story_id, page_number, video_bytes)
-                logger.info(f"Generated animation for {story_id} page {page_number}")
+                logger.info("Generated animation page=%s", page_number)
         except Exception as e:
-            logger.error(
-                f"Failed to generate animation for {story_id} page {page_number}: {e}"
+            log_sanitized_exception(
+                logger,
+                f"Failed to generate animation page={page_number}",
+                e,
             )
 
     # Start background task

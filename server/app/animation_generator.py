@@ -7,14 +7,15 @@ capability to create engaging animated visuals for story pages.
 from __future__ import annotations
 
 import asyncio
-import io
 import logging
 import os
-import time
 from pathlib import Path
 from typing import Optional, Union
 
+from .logging_utils import log_sanitized_exception
+
 logger = logging.getLogger(__name__)
+_API_KEY_UNSET = object()
 
 # Model for video generation
 VIDEO_MODEL = "veo-3.1-generate-preview"
@@ -27,14 +28,14 @@ class AnimationGenerator:
     from static illustrations, adding motion and life to story pages.
     """
 
-    def __init__(self, api_key: Optional[str] = None):
+    def __init__(self, api_key: str | None | object = _API_KEY_UNSET):
         """Initialize the animation generator.
 
         Args:
             api_key: Gemini/Vertex AI API key. If not provided, reads from
                      GEMINI_API_KEY env var.
         """
-        self.api_key = api_key or os.getenv("GEMINI_API_KEY")
+        self.api_key = os.getenv("GEMINI_API_KEY") if api_key is _API_KEY_UNSET else api_key
         if not self.api_key:
             logger.warning(
                 "GEMINI_API_KEY not set. Animation generation will fail."
@@ -108,9 +109,11 @@ Animation style:
 
     async def animate_illustration(
         self,
-        image_source: str | bytes,
-        page_text: str,
+        image_source: str | bytes | None = None,
+        page_text: str = "",
         duration_seconds: int = 4,
+        *,
+        image_path: str | None = None,
     ) -> Optional[bytes]:
         """Animate an illustration using Veo 3.1.
 
@@ -122,6 +125,7 @@ Animation style:
             image_source: Either a file path (str) to a PNG illustration or
                           raw image bytes. When bytes are provided, they should
                           be in PNG or JPEG format.
+            image_path: Deprecated keyword alias for file-path callers.
             page_text: The text content for motion context.
             duration_seconds: Animation duration (4, 6, or 8 seconds, default 4).
 
@@ -134,6 +138,14 @@ Animation style:
         """
         if not self.api_key:
             logger.error("Cannot generate animation: GEMINI_API_KEY not set")
+            return None
+        if image_source is None:
+            image_source = image_path
+        elif image_path is not None and image_path != image_source:
+            logger.error("Conflicting image_source and image_path values")
+            return None
+        if image_source is None:
+            logger.error("Cannot generate animation: image source not provided")
             return None
 
         try:
@@ -151,9 +163,9 @@ Animation style:
                 # Assume it's a file path - read the file as bytes
                 file_path = Path(image_source)
                 if not file_path.exists():
-                    logger.error(f"Image file not found: {image_source}")
+                    logger.error("Animation image file not found")
                     return None
-                logger.info(f"Starting animation for: {image_source}")
+                logger.info("Starting animation from image file")
                 image_bytes = file_path.read_bytes()
                 # Determine MIME type from extension
                 ext = file_path.suffix.lower()
@@ -196,7 +208,7 @@ Animation style:
                 logger.error("Animation generation timed out")
                 return None
 
-            logger.info(f"Animation operation completed. Extracting video...")
+            logger.info("Animation operation completed. Extracting video...")
 
             # Extract video from response
             if (
@@ -227,7 +239,7 @@ Animation style:
 
                 # Method 4: URI to download with redirect following
                 if not video_bytes and hasattr(video, "uri") and video.uri:
-                    logger.debug(f"Downloading from video.uri: {video.uri}")
+                    logger.debug("Downloading generated video from provider URI")
                     import httpx
                     try:
                         async with httpx.AsyncClient(follow_redirects=True, timeout=60.0) as http_client:
@@ -240,20 +252,20 @@ Animation style:
                             else:
                                 logger.error(f"Failed to download video: HTTP {resp.status_code}")
                     except Exception as dl_err:
-                        logger.error(f"Video download failed: {dl_err}")
+                        log_sanitized_exception(logger, "Video download failed", dl_err)
 
                 if video_bytes:
                     logger.info(f"Successfully extracted video: {len(video_bytes)} bytes")
                     return video_bytes
 
-                logger.warning(f"Video generated but could not extract bytes. Video repr: {repr(video)[:500]}")
+                logger.warning("Video generated but provider returned no extractable bytes")
                 return None
 
-            logger.warning(f"No video in response. Response: {operation.response}")
+            logger.warning("Video generation response contained no video")
             return None
 
         except Exception as e:
-            logger.error(f"Animation generation failed: {e}")
+            log_sanitized_exception(logger, "Animation generation failed", e)
             return None
 
     async def close(self):
@@ -287,7 +299,7 @@ async def animate_page_illustration(
     Returns:
         MP4 video bytes if successful, None otherwise.
     """
-    generator = AnimationGenerator(api_key=api_key)
+    generator = AnimationGenerator() if api_key is None else AnimationGenerator(api_key=api_key)
     try:
         return await generator.animate_illustration(
             image_source, page_text, duration_seconds

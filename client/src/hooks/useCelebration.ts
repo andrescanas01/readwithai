@@ -31,7 +31,7 @@ export function useCelebration() {
 
       // Quick attack, sustain, decay
       gain.gain.setValueAtTime(0, now + i * 0.05);
-      gain.gain.linearRampToValueAtTime(0.15, now + i * 0.05 + 0.02);
+      gain.gain.linearRampToValueAtTime(0.06, now + i * 0.05 + 0.02);
       gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.05 + duration);
 
       osc.connect(gain);

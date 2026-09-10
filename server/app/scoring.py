@@ -8,8 +8,7 @@ import time
 import torch
 import torchaudio
 import numpy as np
-from typing import List, Tuple, Optional
-from dataclasses import dataclass
+from typing import List, Tuple
 import difflib
 import asyncio
 
@@ -175,6 +174,38 @@ ASR_COMMON_CONFUSIONS = {
     "we": ["wee"],
     "me": ["mee"],
 }
+
+
+NO_PROGRESSIVE_FORGIVENESS_WORDS = {
+    # High-frequency/function words are short enough that weak fuzzy matches
+    # create too many false positives.
+    "i", "a", "an", "and", "am", "are", "as", "at", "be", "by", "do", "go",
+    "he", "her", "his", "in", "is", "it", "me", "my", "no", "of", "on", "or",
+    "so", "the", "to", "up", "us", "we", "you",
+}
+
+
+def calculate_match_threshold(*, expected_word: str, attempts: int = 0, in_episode: bool = False) -> float:
+    """Return the active fuzzy-match threshold for a word."""
+    expected_clean = "".join(c for c in expected_word.lower() if c.isalnum())
+    word_length = len(expected_clean)
+
+    if word_length <= 5:
+        base_threshold = 0.75
+    else:
+        base_threshold = 0.80
+
+    if (
+        not in_episode
+        or attempts < 3
+        or word_length <= 2
+        or expected_clean in NO_PROGRESSIVE_FORGIVENESS_WORDS
+    ):
+        return base_threshold
+
+    reduction = min(0.03, (attempts - 2) * 0.01)
+    floor = 0.72 if word_length <= 5 else 0.76
+    return max(floor, base_threshold - reduction)
 
 
 
@@ -351,6 +382,7 @@ class StreamingScorer:
         # Absolute position tracking (fixes frame coordinate mismatch bug)
         self.total_samples_received: int = 0  # Cumulative samples received in session
         self.committed_sample_position: int = 0  # Absolute sample position of last matched word
+        self.processed_sample_position: int = 0  # Last non-matching ASR candidate consumed as an attempt
 
         # Word-level audio isolation for Azure (Phase B)
         # Tracks when we started attempting the current word
@@ -390,6 +422,7 @@ class StreamingScorer:
         old_size = self.buffer.size(1) / TARGET_SR if self.buffer.size(1) > 0 else 0
         self.buffer = torch.empty(1, 0)
         self.committed_sample_position = self.total_samples_received
+        self.processed_sample_position = self.total_samples_received
         self.word_attempt_start_position = self.total_samples_received
         logger.info(f"BUFFER CLEAR: reset at sample {self.total_samples_received}, "
                     f"cleared {old_size:.2f}s of audio")
@@ -522,35 +555,23 @@ class StreamingScorer:
         if not expected_clean:
             return -1, 0.0
 
-        # Length-aware threshold + Progressive forgiveness
-        # Short words need lower thresholds because single-char differences
-        # have disproportionate impact on similarity score.
-        # Example: "kan" vs "can" = 0.667 with difflib (only 2/3 chars match)
-        #
-        # Threshold by word length:
-        #   1-3 chars: 0.60 (e.g., "kan" vs "can" = 0.667 passes)
-        #   4-5 chars: 0.70
-        #   6+ chars:  0.80
-        #
-        # Progressive forgiveness during episodes:
-        #   attempts 2+: reduce by 0.02 per attempt, floor 0.50
-        word_length = len(expected_clean)
+        threshold = self.match_threshold(
+            expected_word=expected_clean,
+            attempts=attempts,
+            in_episode=in_episode,
+        )
 
-        if word_length <= 3:
-            base_threshold = 0.75  # Tightened from 0.60; legit ASR errors handled by ASR_COMMON_CONFUSIONS exact match
-        elif word_length <= 5:
-            base_threshold = 0.75  # Tightened from 0.70
-        else:
-            base_threshold = 0.80
-
-        if in_episode and attempts >= 2:
-            reduction = min(0.10, (attempts - 2) * 0.02)
-            threshold = max(0.50, base_threshold - reduction)
-            logger.debug(f"THRESHOLD: word='{expected_clean}' len={word_length}, "
-                        f"base={base_threshold}, threshold={threshold:.2f} (in_episode, attempts={attempts})")
-        else:
-            threshold = base_threshold
-            logger.debug(f"THRESHOLD: word='{expected_clean}' len={word_length}, threshold={threshold:.2f}")
+        # Length-aware threshold + conservative progressive forgiveness.
+        # Very short/high-frequency words keep their base threshold because
+        # single-character fuzzy matches are too noisy.
+        logger.debug(
+            "THRESHOLD: word='%s' len=%d threshold=%.2f in_episode=%s attempts=%d",
+            expected_clean,
+            len(expected_clean),
+            threshold,
+            in_episode,
+            attempts,
+        )
 
         # 1. Get acceptable alternatives (Homophones + Child Speech + ASR confusions)
         allowed_alternatives = set(HOMOPHONE_MAP.get(expected_clean, []))
@@ -604,6 +625,13 @@ class StreamingScorer:
 
         return -1, best_score
 
+    def match_threshold(self, *, expected_word: str, attempts: int = 0, in_episode: bool = False) -> float:
+        return calculate_match_threshold(
+            expected_word=expected_word,
+            attempts=attempts,
+            in_episode=in_episode,
+        )
+
     def commit_match(self, absolute_sample_position: int):
         """Mark a word as matched and trim buffer while preserving ASR context.
 
@@ -613,6 +641,7 @@ class StreamingScorer:
         logger.info(f"COMMIT DEBUG: committing at abs_pos={absolute_sample_position}, "
                    f"old_committed={self.committed_sample_position}")
         self.committed_sample_position = absolute_sample_position
+        self.processed_sample_position = max(self.processed_sample_position, absolute_sample_position)
 
         if self.buffer.size(1) == 0:
             return
@@ -637,6 +666,17 @@ class StreamingScorer:
         if trim_offset > 0:
             self.buffer = self.buffer[:, trim_offset:]
             logger.info(f"TRIM DEBUG: buffer_size_after={self.buffer.size(1)}")
+
+    def commit_processed(self, absolute_sample_position: int) -> None:
+        """Consume non-matching ASR candidates through an absolute sample position."""
+        old_processed = self.processed_sample_position
+        self.processed_sample_position = max(self.processed_sample_position, absolute_sample_position)
+        if self.processed_sample_position != old_processed:
+            logger.debug(
+                "PROCESSED DEBUG: advanced processed_sample_position %s -> %s",
+                old_processed,
+                self.processed_sample_position,
+            )
 
     def get_recent_audio_bytes(self, seconds: float = 3.0) -> bytes:
         """Export recent audio from buffer as raw PCM bytes for Azure.

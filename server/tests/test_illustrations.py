@@ -8,7 +8,7 @@ Tests cover:
 
 import tempfile
 from pathlib import Path
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
@@ -25,37 +25,29 @@ class TestSplitStoryIntoPages:
         content = "First sentence. Second sentence. Third sentence."
         pages = split_story_into_pages(content, words_per_page=4)
 
-        assert len(pages) >= 1
-        for page in pages:
-            assert "page_number" in page
-            assert "text" in page
-            assert "word_count" in page
+        assert pages == [
+            {
+                "page_number": 1,
+                "text": "First sentence. Second sentence.",
+                "word_count": 4,
+            },
+            {
+                "page_number": 2,
+                "text": "Third sentence.",
+                "word_count": 2,
+            },
+        ]
 
     def test_preserves_sentence_boundaries(self):
         """Test that sentences are not split mid-sentence."""
-        content = "The quick brown fox jumps. Over the lazy dog it leaps."
-        pages = split_story_into_pages(content, words_per_page=6)
-
-        # Each page should end with a complete sentence
-        for page in pages:
-            text = page["text"]
-            assert text.endswith(".") or text.endswith("!") or text.endswith("?")
-
-    def test_page_numbering(self):
-        """Test that pages are numbered sequentially starting from 1."""
-        content = "Page one content. Page two content. Page three content."
+        content = "The fox jumps. Does it land? Yes it does!"
         pages = split_story_into_pages(content, words_per_page=3)
 
-        for i, page in enumerate(pages):
-            assert page["page_number"] == i + 1
-
-    def test_word_count_accuracy(self):
-        """Test that word counts are accurate."""
-        content = "One two three four five."
-        pages = split_story_into_pages(content, words_per_page=10)
-
-        assert len(pages) == 1
-        assert pages[0]["word_count"] == 5
+        assert [page["text"] for page in pages] == [
+            "The fox jumps.",
+            "Does it land?",
+            "Yes it does!",
+        ]
 
     def test_empty_content(self):
         """Test with empty content."""
@@ -67,9 +59,13 @@ class TestSplitStoryIntoPages:
         content = "Just one sentence here."
         pages = split_story_into_pages(content, words_per_page=2)
 
-        # Should still create at least one page
-        assert len(pages) >= 1
-        assert pages[0]["word_count"] == 4
+        assert pages == [
+            {
+                "page_number": 1,
+                "text": content,
+                "word_count": 4,
+            }
+        ]
 
     def test_long_story(self):
         """Test with longer content."""
@@ -81,18 +77,20 @@ class TestSplitStoryIntoPages:
         )
         pages = split_story_into_pages(content, words_per_page=20)
 
-        assert len(pages) > 1
-        total_words = sum(p["word_count"] for p in pages)
-        assert total_words > 40
+        assert [page["word_count"] for page in pages] == [15, 12, 15]
+        assert " ".join(page["text"] for page in pages) == content
 
     def test_respects_words_per_page(self):
         """Test that pages respect the words_per_page limit where possible."""
         content = "Word one. Word two. Word three. Word four. Word five."
         pages = split_story_into_pages(content, words_per_page=4)
 
-        # Most pages should be close to the target (allowing for sentence boundaries)
-        for page in pages[:-1]:  # Except last page
-            assert page["word_count"] <= 6  # Some flexibility for sentences
+        assert [page["word_count"] for page in pages] == [4, 4, 2]
+        assert [page["text"] for page in pages] == [
+            "Word one. Word two.",
+            "Word three. Word four.",
+            "Word five.",
+        ]
 
 
 class TestGetPageSummary:

@@ -9,7 +9,7 @@ dependencies = [
   "uvicorn[standard]>=0.30.0",
   "websockets>=15.0",
   "httpx>=0.27.0",
-  "openai>=1.40.0",
+  "openai==2.8.1",
   "python-dotenv>=1.0.1",
   "supabase>=2.5.1",
   "python-multipart>=0.0.9",
@@ -18,7 +18,7 @@ dependencies = [
   "numpy>=2.2.6",
   "bcrypt>=5.0.0",
   "google-generativeai>=0.8.6",
-  "google-genai>=1.0.0",
+  "google-genai==2.17.0",
   # Graphiti knowledge graph for personalized memory
   "graphiti-core>=0.5.0",
   "neo4j>=5.0.0",
@@ -33,9 +33,28 @@ factory = false
 port = 8000
 host = "0.0.0.0"
 
+[tool.pytest.ini_options]
+markers = [
+  "model_integration: opt-in external structured tutor model smoke tests",
+  "realtime_integration: opt-in external OpenAI Realtime smoke tests",
+]
+
 [tool.setuptools.packages.find]
-include = ["app*"]
+include = ["app*", "evals*"]
 exclude = ["data*", "tests*"]
+
+[tool.setuptools.package-data]
+app = ["data/*.json"]
+evals = [
+  "data_use/*.json",
+  "manifests/*.json",
+  "review_packets/regular_tutor_policy_labels_v1.jsonl",
+  "reports/*.md",
+  "rubrics/*.md",
+  "templates/*.json",
+  "thresholds/*.json",
+  "README.md",
+]
 
 [build-system]
 requires = ["setuptools>=61", "wheel"]

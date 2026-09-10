@@ -1,12 +1,20 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAudioStream } from "../hooks/useAudioStream";
+import { useManualWordAdvance } from "../hooks/useManualWordAdvance";
 import { useRealtimeTutor } from "../hooks/useRealtimeTutor";
 import { useTutorAudio } from "../hooks/useTutorAudio";
 import { useRealtimeAudio } from "../hooks/useRealtimeAudio";
 import { useCelebration } from "../hooks/useCelebration";
-import { useClientRealtimeTutor, type ToolCallEvent } from "../hooks/useClientRealtimeTutor";
+import {
+  useClientRealtimeTutor,
+  type ClientRealtimeSessionMetrics,
+  type ToolCallEvent,
+} from "../hooks/useClientRealtimeTutor";
 import { BookOpen, ChevronRight, MessageCircle, Mic, Play, RotateCcw, Sparkles, Square, Volume2 } from "lucide-react";
-import { userApi, mediaApi, API_BASE_URL } from "../api/client";
+import { userApi, API_BASE_URL } from "../api/client";
+import type { StoryLearningPlan } from "../features/reading/setup";
+import { ReadingFinale } from "./ReadingFinale";
+import { MicrophoneCheckDialog } from "./MicrophoneCheckDialog";
 
 interface Story {
   id: string;
@@ -15,6 +23,7 @@ interface Story {
 
 interface ReadingSessionProps {
   storyId: string;
+  learnerId?: number;
   setStoryId: (id: string) => void;
   stories: Story[];
 }
@@ -26,47 +35,53 @@ const DEMO_STORIES: Record<string, string> = {
     "Milo skipped stones across the wide, whispering river. Each skipping stone sent ripples that shimmered like tiny stars. When a stone sank, Milo listened to the bubbling water and imagined it cheering him on to try again."
 };
 
-export default function ReadingSession({ storyId, setStoryId, stories }: ReadingSessionProps) {
-  const [fetchedStoryContent, setFetchedStoryContent] = useState<string | null>(null);
-  const [storyTitle, setStoryTitle] = useState<string>("");
-  const [isLoadingStory, setIsLoadingStory] = useState(false);
+export default function ReadingSession({ storyId, learnerId, setStoryId, stories }: ReadingSessionProps) {
+  const [storyResult, setStoryResult] = useState<{
+    id: string; content?: string; title?: string; error?: string; learningPlan?: StoryLearningPlan | null;
+  } | null>(null);
+  const [storyLoadAttempt, setStoryLoadAttempt] = useState(0);
+  const isNumericId = /^\d+$/.test(storyId);
+  const resultForStory = storyResult?.id === storyId ? storyResult : null;
+  const isLoadingStory = isNumericId && resultForStory === null;
+  const storyError = isNumericId ? resultForStory?.error
+    : DEMO_STORIES[storyId] ? null : "This story is not available. Choose another story or go back home.";
 
   // Fetch user story content for numeric IDs
   useEffect(() => {
-    const isNumericId = /^\d+$/.test(storyId);
+    let disposed = false;
     if (isNumericId) {
-      setIsLoadingStory(true);
       userApi.getStory(parseInt(storyId, 10))
         .then((data) => {
-          setFetchedStoryContent(data.content);
-          setStoryTitle(data.title);
+          if (!disposed) setStoryResult({ id: storyId, content: data.content, title: data.title, learningPlan: data.learning_plan });
         })
-        .catch((err) => {
-          console.error("Failed to fetch story:", err);
-          setFetchedStoryContent(null);
-        })
-        .finally(() => setIsLoadingStory(false));
-    } else {
-      setFetchedStoryContent(null);
-      setStoryTitle("");
+        .catch(() => {
+          if (!disposed) setStoryResult({ id: storyId, error: "We couldn't load this story. Try again or go back home." });
+        });
     }
-  }, [storyId]);
+    return () => { disposed = true; };
+  }, [storyId, isNumericId, storyLoadAttempt]);
 
   // Use fetched content for user stories, or demo stories for hardcoded IDs
-  const story = fetchedStoryContent ?? DEMO_STORIES[storyId] ?? DEMO_STORIES.flopsy;
-  const currentTitle = storyTitle || stories.find(s => s.id === storyId)?.title || "Reading Session";
-  const words = useMemo(() => story.split(/\s+/), [story]);
+  const story = isNumericId ? resultForStory?.content ?? "" : DEMO_STORIES[storyId] ?? "";
+  const currentTitle = resultForStory?.title || stories.find(s => s.id === storyId)?.title || "Reading Session";
+  const words = useMemo(() => story.trim().split(/\s+/).filter(Boolean), [story]);
   const [isRecording, setIsRecording] = useState(false);
   const [isDockCollapsed, setIsDockCollapsed] = useState(false);
+  const recordingEpochRef = useRef(0);
+  const recordingButtonRef = useRef<HTMLButtonElement>(null);
+  const [microphoneCheckStory, setMicrophoneCheckStory] = useState<string | null>(null);
+  const isCheckingMicrophone = microphoneCheckStory === storyId;
+  const wasCheckingMicrophoneRef = useRef(false);
+  useEffect(() => {
+    if (wasCheckingMicrophoneRef.current && !isCheckingMicrophone) {
+      recordingButtonRef.current?.focus({ preventScroll: true });
+    }
+    wasCheckingMicrophoneRef.current = isCheckingMicrophone;
+  }, [isCheckingMicrophone]);
 
   // Story completion and media display state
-  const [storyComplete, setStoryComplete] = useState(false);
-  const [showCongrats, setShowCongrats] = useState(false);
-  const [illustrationUrl, setIllustrationUrl] = useState<string | null>(null);
-  const [animationUrl, setAnimationUrl] = useState<string | null>(null);
-  const [isPlaying, setIsPlaying] = useState(false);
-  const [mediaLoading, setMediaLoading] = useState(false);
-  const videoRef = useRef<HTMLVideoElement>(null);
+  const [completionError, setCompletionError] = useState<string | null>(null);
+  const [completionRetry, setCompletionRetry] = useState(0);
 
   // Realtime API audio playback (for conversational tutoring mode)
   const { playChunk: playRealtimeChunk, isPlaying: isRealtimePlaying, initialize: initRealtimeAudio, markEnded: markRealtimeEnded, stop: stopRealtimeAudio } = useRealtimeAudio();
@@ -83,6 +98,8 @@ export default function ReadingSession({ storyId, setStoryId, stories }: Reading
 
   const {
     sendAudioChunk,
+    advanceCurrentWord,
+    isAdvancingManually,
     commitAudio,
     startRecordingSignal,
     stopRecordingSignal,
@@ -92,11 +109,29 @@ export default function ReadingSession({ storyId, setStoryId, stories }: Reading
     transcriptionEvents,
     currentIndex,
     isConnected,
+    connectionState,
+    connectionError,
+    connectionIssue,
+    checkpoint,
+    resumedComplete,
+    takeOverReading,
+    rereadStory,
+    retryConnection,
     processingState,
     partialTranscript,
     realtimeMode,
-    sessionConfig
-  } = useRealtimeTutor({ storyId, onRealtimeAudio: handleRealtimeAudio, onRealtimeAudioDone: handleRealtimeAudioDone });
+    sessionConfig,
+    clientRealtimeStart,
+    clientRealtimeInterruptToken,
+    clientRealtimeInterruptReason,
+    sendClientRealtimeStarted,
+    sendClientRealtimeTool,
+    sendClientRealtimeEnd,
+  } = useRealtimeTutor({ storyId, learnerId, enabled: words.length > 0 && !storyError, expectedStory: story, onRealtimeAudio: handleRealtimeAudio, onRealtimeAudioDone: handleRealtimeAudioDone });
+  const storyComplete = learnerId === undefined
+    ? words.length > 0 && currentIndex >= words.length
+    : checkpoint?.story_id === storyId && checkpoint.complete;
+  const attemptId = checkpoint?.attempt_id;
 
   // Playback state callbacks for response window synchronization
   const handlePlaybackStarted = useCallback(() => {
@@ -120,34 +155,25 @@ export default function ReadingSession({ storyId, setStoryId, stories }: Reading
   // Client-side realtime tutor (OpenAI Agents SDK with WebRTC)
   // Used when sessionConfig.realtimeClientSide is true
   const handleClientToolCall = useCallback((event: ToolCallEvent) => {
-    console.log("[ReadingSession] Client-side tool call:", event);
-    // Add to tutorActions so the UI renders them the same way
-    // This creates a synthetic tutor_action message
-    const syntheticAction = {
-      type: "tutor_action" as const,
-      action: event.name,
-      payload: event.args,
-      source: "client_realtime",
-    };
-    // Note: This doesn't update tutorActions directly - need to handle separately
-    // For now, handle visual cues directly
-    if (event.name === "cue_visual_attention") {
-      setVisualCue({
-        word: event.args.word as string,
-        style: event.args.style as string,
-      });
-    }
-  }, []);
+    // The backend applies the canonical semantic validator and returns an ordinary
+    // tutor_action. Never mutate child-visible UI directly from untrusted model args.
+    sendClientRealtimeTool(event.name, event.args);
+  }, [sendClientRealtimeTool]);
 
-  const handleClientSessionEnd = useCallback((success: boolean, reason: string) => {
-    console.log("[ReadingSession] Client-side session ended:", success, reason);
+  const handleClientSessionEnd = useCallback((
+    success: boolean,
+    reason: string,
+    successSource: string,
+    metrics: ClientRealtimeSessionMetrics,
+  ) => {
+    sendClientRealtimeEnd(success, reason, successSource, metrics);
     // Notify the user if word was read correctly
     if (success && reason === "word_correct") {
       playCelebration();
     }
     // Reset visual cue when session ends
     setVisualCue(null);
-  }, [playCelebration]);
+  }, [playCelebration, sendClientRealtimeEnd]);
 
   const {
     isActive: isClientRealtimeActive,
@@ -159,9 +185,51 @@ export default function ReadingSession({ storyId, setStoryId, stories }: Reading
     endSession: endClientRealtimeSession,
     interruptForSuccess: interruptClientRealtimeForSuccess,
   } = useClientRealtimeTutor({
+    onSessionStart: sendClientRealtimeStarted,
     onToolCall: handleClientToolCall,
     onSessionEnd: handleClientSessionEnd,
+    onSpeakingChange: sendTutorPlaybackState,
   });
+
+  const clientStartKeyRef = useRef("");
+  useEffect(() => {
+    if (!sessionConfig.realtimeClientSide || !clientRealtimeStart) {
+      clientStartKeyRef.current = "";
+      return;
+    }
+    const startKey = `${clientRealtimeStart.wordIndex}:${clientRealtimeStart.attempts}`;
+    if (clientStartKeyRef.current === startKey || isClientRealtimeActive || isClientRealtimeConnecting) {
+      return;
+    }
+    clientStartKeyRef.current = startKey;
+    void startClientRealtimeSession(clientRealtimeStart);
+  }, [
+    clientRealtimeStart,
+    isClientRealtimeActive,
+    isClientRealtimeConnecting,
+    sessionConfig.realtimeClientSide,
+    startClientRealtimeSession,
+  ]);
+
+  const lastClientInterruptRef = useRef(0);
+  useEffect(() => {
+    if (clientRealtimeInterruptToken === lastClientInterruptRef.current) return;
+    lastClientInterruptRef.current = clientRealtimeInterruptToken;
+    if (isClientRealtimeActive || isClientRealtimeConnecting) {
+      if (clientRealtimeInterruptReason === "asr_detected_correct") {
+        interruptClientRealtimeForSuccess();
+      } else {
+        endClientRealtimeSession(clientRealtimeInterruptReason);
+      }
+    }
+  }, [
+    clientRealtimeInterruptToken,
+    clientRealtimeInterruptReason,
+    endClientRealtimeSession,
+    interruptClientRealtimeForSuccess,
+    isClientRealtimeActive,
+    isClientRealtimeConnecting,
+  ]);
 
   // Combined realtime mode state (either server-side or client-side)
   const isAnyRealtimeActive = realtimeMode.active || isClientRealtimeActive;
@@ -214,12 +282,13 @@ export default function ReadingSession({ storyId, setStoryId, stories }: Reading
     }
   }, [isTutorSpeaking]);
 
-  // Always send audio to backend so ASR can detect correct words even while
-  // tutor is speaking. The risk of echo (ASR picking up tutor's speech from
-  // speakers) is low because find_match() only matches the specific expected
-  // word, and the tutor rarely says the exact expected word verbatim.
+  // Pause backend ASR while tutor audio is playing so the tutor can finish
+  // a complete thought and speaker echo cannot advance the highlighter.
   const gatedSendAudioChunk = useCallback(
     (base64: string) => {
+      if (tutorSpeakingRef.current) {
+        return;
+      }
       sendAudioChunk(base64);
     },
     [sendAudioChunk]
@@ -228,13 +297,59 @@ export default function ReadingSession({ storyId, setStoryId, stories }: Reading
   // During realtime mode, bypass noise gate to send continuous audio.
   // OpenAI's server_vad needs continuous audio to detect silence and trigger speech_stopped.
   // For client-side realtime, WebRTC handles audio directly so we don't need to send chunks.
-  const { start, stop, audioLevel, isMicActive } = useAudioStream({
+  const { start, stop, resetPendingAudio, audioLevel, isMicActive, isStarting = false, inputState, error: microphoneError } = useAudioStream({
     onChunk: gatedSendAudioChunk,
     bypassNoiseGate: realtimeMode.active || isClientRealtimeActive,
+    monitorInput: !isAnyRealtimeActive && !isTutorSpeaking && !isRealtimePlaying && !isClientTutorSpeaking,
   });
 
   // Visual Cue State
   const [visualCue, setVisualCue] = useState<{ word: string; style: string } | null>(null);
+  const storyTextRef = useRef<HTMLParagraphElement>(null);
+  const canAdvanceWord = isRecording && isConnected && !isLoadingStory
+    && !storyComplete && currentIndex < words.length;
+  const handleManualAdvance = useCallback(() => {
+    if (!canAdvanceWord || !advanceCurrentWord()) return;
+    resetPendingAudio();
+    stopTutorAudio();
+    stopRealtimeAudio();
+    if (isClientRealtimeActive || isClientRealtimeConnecting) {
+      endClientRealtimeSession("manual");
+    }
+    sendTutorPlaybackState(false);
+    setVisualCue(null);
+    setActiveAudioActionKey(null);
+    storyTextRef.current?.focus({ preventScroll: true });
+  }, [
+    canAdvanceWord, advanceCurrentWord, resetPendingAudio, stopTutorAudio,
+    stopRealtimeAudio, isClientRealtimeActive, isClientRealtimeConnecting,
+    endClientRealtimeSession, sendTutorPlaybackState,
+  ]);
+  useManualWordAdvance(canAdvanceWord, handleManualAdvance);
+
+  useEffect(() => {
+    setIsRecording(false);
+    return () => {
+      recordingEpochRef.current += 1;
+      stop();
+      stopTutorAudio();
+      stopRealtimeAudio();
+      endClientRealtimeSession("new_session");
+    };
+  }, [storyId, stop, stopTutorAudio, stopRealtimeAudio, endClientRealtimeSession]);
+
+  useEffect(() => {
+    if ((!isConnected && (isRecording || isStarting)) || (isRecording && !isMicActive)) {
+      recordingEpochRef.current += 1;
+      stop();
+      stopTutorAudio();
+      stopRealtimeAudio();
+      stopRecordingSignal();
+      sendTutorPlaybackState(false);
+      endClientRealtimeSession("connection_lost");
+      setIsRecording(false);
+    }
+  }, [isConnected, isRecording, isStarting, isMicActive, stop, stopTutorAudio, stopRealtimeAudio, stopRecordingSignal, sendTutorPlaybackState, endClientRealtimeSession]);
 
   // Effect: Handle incoming tutor actions
   useEffect(() => {
@@ -290,91 +405,28 @@ export default function ReadingSession({ storyId, setStoryId, stories }: Reading
     setVisualCue(null);
   }, [currentIndex]);
 
-  // Fetch media status for story completion
-  const fetchMediaStatus = useCallback(async () => {
-    setMediaLoading(true);
-    try {
-      // Page 1 for single-page stories (most stories are single page)
-      const status = await mediaApi.getMediaStatus(storyId, 1);
-      console.log("[ReadingSession] Media status:", status);
-
-      if (status.illustration_url) {
-        setIllustrationUrl(`${API_BASE_URL}${status.illustration_url}`);
-      }
-      if (status.animation_url) {
-        setAnimationUrl(`${API_BASE_URL}${status.animation_url}`);
-      }
-
-      // Poll every 2 seconds if media isn't ready yet (generation runs in background)
-      const needsPolling =
-        status.illustration_status === "generating" || status.animation_status === "generating" ||
-        status.illustration_status === "not_started" || status.animation_status === "not_started";
-      if (needsPolling) {
-        const pollInterval = setInterval(async () => {
-          try {
-            const pollStatus = await mediaApi.getMediaStatus(storyId, 1);
-            if (pollStatus.illustration_url) {
-              setIllustrationUrl(`${API_BASE_URL}${pollStatus.illustration_url}`);
-            }
-            if (pollStatus.animation_url) {
-              setAnimationUrl(`${API_BASE_URL}${pollStatus.animation_url}`);
-            }
-            // Stop polling when both are ready or failed
-            if (
-              (pollStatus.illustration_status === "completed" || pollStatus.illustration_status === "failed") &&
-              (pollStatus.animation_status === "completed" || pollStatus.animation_status === "failed")
-            ) {
-              clearInterval(pollInterval);
-              setMediaLoading(false);
-            }
-          } catch (err) {
-            console.error("Media polling error:", err);
-            clearInterval(pollInterval);
-            setMediaLoading(false);
-          }
-        }, 2000);
-
-        // Clean up interval after 60 seconds max
-        setTimeout(() => {
-          clearInterval(pollInterval);
-          setMediaLoading(false);
-        }, 60000);
-      } else {
-        setMediaLoading(false);
-      }
-    } catch (err) {
-      console.error("Failed to fetch media status:", err);
-      setMediaLoading(false);
-    }
-  }, [storyId]);
-
-  // Effect: Detect story completion and fetch media
   useEffect(() => {
-    // Story is complete when currentIndex reaches or exceeds total words
-    // Also check that recording has started at some point (to avoid triggering on initial load)
-    const isComplete = currentIndex >= words.length && words.length > 0;
+    if (!storyComplete) return;
+    recordingEpochRef.current += 1;
+    stop();
+    stopTutorAudio();
+    stopRealtimeAudio();
+    stopRecordingSignal();
+    sendTutorPlaybackState(false);
+    endClientRealtimeSession("story_complete");
+    setIsRecording(false);
+  }, [storyComplete, stop, stopTutorAudio, stopRealtimeAudio, stopRecordingSignal, sendTutorPlaybackState, endClientRealtimeSession]);
 
-    if (isComplete && !storyComplete) {
-      setStoryComplete(true);
-      setShowCongrats(true);
-      console.log("[ReadingSession] Story complete! Fetching media...");
-
-      // Auto-hide congrats popup after 3 seconds
-      setTimeout(() => setShowCongrats(false), 3000);
-
-      fetchMediaStatus();
-    }
-  }, [currentIndex, words.length, storyComplete, fetchMediaStatus]);
-
-  // Reset story completion state when story changes
   useEffect(() => {
-    setStoryComplete(false);
-    setShowCongrats(false);
-    setIllustrationUrl(null);
-    setAnimationUrl(null);
-    setIsPlaying(false);
-    setMediaLoading(false);
-  }, [storyId]);
+    let disposed = false;
+    setCompletionError(null);
+    if (storyComplete && isNumericId && attemptId) {
+      userApi.completeStory(Number(storyId), [], attemptId).catch(() => {
+        if (!disposed) setCompletionError("Your reading is saved, but the completion summary couldn't refresh.");
+      });
+    }
+    return () => { disposed = true; };
+  }, [storyComplete, isNumericId, storyId, attemptId, completionRetry]);
 
   // Effect: Clean up when realtime tutoring session ends (server-side or client-side)
   const prevRealtimeModeRef = useRef(isAnyRealtimeActive);
@@ -409,22 +461,45 @@ export default function ReadingSession({ storyId, setStoryId, stories }: Reading
   }, [commitAudio, isRecording]);
 
   const toggleRecording = async () => {
-    if (isRecording) {
+    if (isRecording || isStarting) {
+      recordingEpochRef.current += 1;
       stop();
+      stopTutorAudio();
+      stopRealtimeAudio();
+      sendTutorPlaybackState(false);
       setIsRecording(false);
       stopRecordingSignal();
-      commitAudio();
       // End any active client-side realtime session
-      if (isClientRealtimeActive) {
+      if (isClientRealtimeActive || isClientRealtimeConnecting) {
         endClientRealtimeSession("recording_stopped");
       }
       return;
     }
+    if (isCheckingMicrophone || !isConnected || isLoadingStory || storyError || storyComplete) return;
+    const epoch = ++recordingEpochRef.current;
     // Initialize realtime audio context (requires user interaction)
     initRealtimeAudio();
-    await start();
+    const started = await start();
+    if (recordingEpochRef.current !== epoch) return;
+    if (started === false) {
+      stopRealtimeAudio();
+      return;
+    }
     setIsRecording(true);
     startRecordingSignal();
+    storyTextRef.current?.focus({ preventScroll: true });
+  };
+
+  const openMicrophoneCheck = () => {
+    recordingEpochRef.current += 1;
+    stop();
+    stopTutorAudio();
+    stopRealtimeAudio();
+    sendTutorPlaybackState(false);
+    if (isRecording) stopRecordingSignal();
+    endClientRealtimeSession("microphone_check");
+    setIsRecording(false);
+    setMicrophoneCheckStory(storyId);
   };
 
   /**
@@ -476,7 +551,15 @@ export default function ReadingSession({ storyId, setStoryId, stories }: Reading
         return (
           <div className="empty-state">
              <div className="mascot-placeholder">🦊</div>
-             <p className="placeholder-text">I'm listening! Start reading to begin.</p>
+             <p className="placeholder-text" role="status">
+               {storyError ? "Choose a story from home, or try loading this one again."
+                 : isLoadingStory ? "Loading your story…"
+                 : microphoneError ? "Let's get your microphone ready."
+                 : isStarting ? "Choose Allow when your browser asks to use the microphone."
+                 : !isConnected ? "Waiting for the reading connection."
+                 : isRecording ? "I'm listening. It's your turn to read."
+                 : "Ready when you are. Choose Start Reading."}
+             </p>
           </div>
         );
     }
@@ -664,18 +747,75 @@ export default function ReadingSession({ storyId, setStoryId, stories }: Reading
   };
 
   return (
-    <div className="reading-layout">
+    <div className={`reading-layout ${storyComplete ? "reading-layout-complete" : ""}`}>
       {/* Floating paper scrap decorations */}
-      <div className="paper-scrap paper-scrap--1" aria-hidden="true" />
+      {!storyComplete && <><div className="paper-scrap paper-scrap--1" aria-hidden="true" />
       <div className="paper-scrap paper-scrap--2" aria-hidden="true" />
       <div className="paper-scrap paper-scrap--3" aria-hidden="true" />
-      <div className="paper-scrap paper-scrap--4" aria-hidden="true" />
+      <div className="paper-scrap paper-scrap--4" aria-hidden="true" /></>}
+
+      <div className="reading-status-area">
+        <a href="/home" className="reading-home-link">Back to home</a>
+        {!storyComplete && resultForStory?.learningPlan && <div className="reading-plan-note">
+          <p>Practice words: {resultForStory.learningPlan.plan.target_words.join(", ")}</p>
+          {resultForStory.learningPlan.content_source === "fallback" && <p>The new story wasn't ready, so here is a short practice for the same focus.</p>}
+          <details><summary>Parent practice note</summary>
+            <p>This local practice sequence is awaiting educator review. It is not a reading-level test.</p>
+            <p>Support words an adult can introduce: {resultForStory.learningPlan.plan.support_words.join(", ")}. They have not been added to your child's known words.</p>
+          </details>
+        </div>}
+        {learnerId !== undefined && !storyError && !storyComplete && <p className="reading-save-status" role="status">
+          {connectionIssue === "save_failed" ? "Latest step not confirmed saved"
+            : !isConnected && !storyComplete ? "Checking your saved place…"
+            : isAdvancingManually ? "Saving your place…"
+            : checkpoint?.started ? `Saved · ${checkpoint.current_index} of ${checkpoint.word_count} words moved through`
+            : "Your place will save as you read"}
+        </p>}
+        {isLoadingStory && <p role="status">Loading your story…</p>}
+        {storyError && <div className="reading-notice" role="alert">
+          <p>{storyError}</p>
+          <button type="button" onClick={() => { setStoryResult(null); setStoryLoadAttempt(value => value + 1); }}>Retry story</button>
+        </div>}
+        {microphoneError && <p className="reading-notice" role="alert">{microphoneError}</p>}
+        {isRecording && inputState === "quiet" && <div className="microphone-input-notice">
+          <p role="status">Taking a moment is okay. If you’re speaking and nothing moves, you can check the microphone.</p>
+          <button type="button" onClick={openMicrophoneCheck}>Pause and check microphone</button>
+        </div>}
+        {connectionError && !storyError && <div className="reading-notice" role="status">
+          <p>{storyComplete && connectionIssue === null
+            ? isConnected ? "Your reading is saved. The connection is ready for another reading."
+              : connectionState === "failed" ? "Your reading is saved. Reconnect when you're ready to read again."
+                : "Your reading is saved. Reconnecting for your next reading."
+            : connectionError}</p>
+          {connectionState === "failed" && (
+            ["session_in_use", "attempt_replaced", "attempt_unavailable"].includes(connectionIssue ?? "")
+              ? <button type="button" onClick={takeOverReading}>Continue here</button>
+              : connectionIssue === "story_changed"
+                ? <button type="button" onClick={() => {
+                    setStoryResult(null); setStoryLoadAttempt(value => value + 1); rereadStory();
+                  }}>Start updated story</button>
+                : <button type="button" onClick={retryConnection}>Retry connection</button>
+          )}
+        </div>}
+        {completionError && <div className="reading-notice" role="alert">
+          <p>{completionError}</p>
+          <button type="button" onClick={() => setCompletionRetry(value => value + 1)}>Retry summary</button>
+        </div>}
+        {storyComplete && <div className="reading-finish-actions">
+          <div><h1 tabIndex={-1}>The end.</h1><p className="finale-story-title">{currentTitle}</p></div>
+          {learnerId !== undefined && <a className="finale-parent-anchor" href="#parent-summary-heading">For parents ↓</a>}
+        </div>}
+      </div>
 
       {/* Top Section: Story Text on Notebook Paper */}
-      <section className="story-section">
+      {!storyComplete && <section className="story-section">
         <div className="notebook-card">
           <div className="notebook-lines" aria-hidden="true" />
-          <p className="story-text">
+          {storyError ? <div className="story-unavailable">
+            <h2>No story to read yet</h2>
+            <p>You can retry above, or go home and choose another story.</p>
+          </div> : <p className="story-text" ref={storyTextRef} tabIndex={0} aria-label={currentTitle}
+            aria-keyshortcuts={canAdvanceWord ? "Space ArrowRight" : undefined}>
               {words.map((word, index) => {
                   const isCurrent = index === currentIndex;
                   const cleanWord = word.toLowerCase().replace(/[.,!?;:"']/g, '');
@@ -693,75 +833,24 @@ export default function ReadingSession({ storyId, setStoryId, stories }: Reading
                       </span>
                   );
               })}
-          </p>
+          </p>}
         </div>
-      </section>
-
-      {/* Congratulations Popup (fixed position) */}
-      {showCongrats && (
-        <div className="congrats-popup">
-          <span>Congratulations! Story Complete!</span>
-        </div>
-      )}
+      </section>}
 
       {/* Bottom Section: Coach's Corner (Cartoonish Whiteboard) */}
-      <section className="coach-section">
+      {!storyComplete && <section className={`coach-section ${!hasTutorContent && !isAnyRealtimeActive ? "coach-section-idle" : ""}`} aria-label="Reading coach">
         {/* AI-generated cartoon decorations */}
         <img src="/whiteboard/star.png" className="wb-deco wb-deco-star" alt="" aria-hidden="true" draggable={false} />
         <img src="/whiteboard/star.png" className="wb-deco wb-deco-star-sm" alt="" aria-hidden="true" draggable={false} />
+        <img src="/whiteboard/star.png" className="wb-deco wb-deco-star-sm-2" alt="" aria-hidden="true" draggable={false} />
         <img src="/whiteboard/tray-items.png" className="wb-deco wb-deco-tray" alt="" aria-hidden="true" draggable={false} />
 
         {/* White board surface */}
         <div className="whiteboard-surface">
           {/* AI-generated pinned notes decoration */}
-          <img src="/whiteboard/pinned-notes.png" className="wb-deco wb-deco-notes" alt="" aria-hidden="true" draggable={false} />
+          {!storyComplete && <img src="/whiteboard/pinned-notes.png" className="wb-deco wb-deco-notes" alt="" aria-hidden="true" draggable={false} />}
 
-          {storyComplete ? (
-            /* Story Complete: Immersive Animation Display */
-            <div className="media-display">
-              {mediaLoading && !animationUrl && (
-                <div className="media-loading">
-                  <div className="loading-spinner"></div>
-                  <span>Creating your story animation...</span>
-                </div>
-              )}
-
-              {animationUrl ? (
-                <div className={`immersive-video-container ${isPlaying ? 'playing' : ''}`}>
-                  <video
-                    ref={videoRef}
-                    src={animationUrl}
-                    poster={illustrationUrl || undefined}
-                    className="immersive-video"
-                    playsInline
-                    onPlay={() => setIsPlaying(true)}
-                    onPause={() => setIsPlaying(false)}
-                    onEnded={() => {
-                      setIsPlaying(false);
-                      if (videoRef.current) {
-                        videoRef.current.currentTime = 0;
-                      }
-                    }}
-                    onClick={() => {
-                      if (videoRef.current) {
-                        if (videoRef.current.paused) {
-                          videoRef.current.play();
-                        } else {
-                          videoRef.current.pause();
-                        }
-                      }
-                    }}
-                  />
-                  <div className="video-edge-blend" />
-                </div>
-              ) : !mediaLoading ? (
-                <div className="media-fallback">
-                  <span>Great job finishing the story!</span>
-                </div>
-              ) : null}
-            </div>
-          ) : (
-            /* Regular Coach's Corner during reading */
+          {/* Regular Coach's Corner during reading */}
             <>
               {/* Realtime Mode Indicator */}
               {isAnyRealtimeActive && (
@@ -790,12 +879,16 @@ export default function ReadingSession({ storyId, setStoryId, stories }: Reading
                 </div>
               )}
             </>
-          )}
         </div>
-      </section>
+      </section>}
+
+      {storyComplete && <ReadingFinale key={`${storyId}:${attemptId ?? "sample"}`} storyId={storyId} title={currentTitle}
+        story={story} attemptId={learnerId !== undefined ? attemptId : undefined} justFinished={!resumedComplete}
+        savedProgress={checkpoint?.started ? `Saved · ${checkpoint.current_index} of ${checkpoint.word_count} words moved through` : undefined}
+        onReadAgain={learnerId !== undefined ? rereadStory : undefined} canReadAgain={isConnected} />}
 
       {/* Bottom Right Controls Dock */}
-      <div className={`controls-dock ${isDockCollapsed ? 'collapsed' : ''}`}>
+      {!storyComplete && <div className={`controls-dock ${isDockCollapsed ? 'collapsed' : ''}`}>
         {isDockCollapsed ? (
             <button 
                 className="dock-toggle-btn collapsed" 
@@ -814,70 +907,24 @@ export default function ReadingSession({ storyId, setStoryId, stories }: Reading
                     <ChevronRight size={20} />
                 </button>
 
-                {/* Enhanced Audio Meter with threshold indicator */}
+                {/* Input activity is device feedback, not a reading assessment. */}
                 {isRecording && isMicActive && (
                     <div className="audio-feedback">
-                      <div className="audio-meter">
-                        {/* Threshold line at ~17% (0.05 RMS * 3 normalization) */}
-                        <div className="threshold-line" />
+                      <div className="audio-meter" role="meter" aria-label="Microphone input level"
+                        aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(audioLevel * 100)}>
                         <div
-                          className={`bar ${audioLevel > 0.17 ? 'good' : 'low'}`}
+                          className="bar"
                           style={{ height: `${audioLevel * 100}%` }}
                         />
                       </div>
-                      {/* Volume hint for quiet speakers */}
-                      {audioLevel < 0.10 && (
-                        <span className="volume-hint">Speak louder!</span>
-                      )}
                     </div>
                 )}
 
                 {/* Status */}
                 <div className="status-indicator">
                     <span className={`dot ${isConnected ? "online" : "offline"}`}></span>
-                    <span className="label">{isConnected ? "Online" : "Connecting"}</span>
+                    <span className="label">{storyError ? "Story unavailable" : isLoadingStory ? "Loading story" : isConnected ? "Ready" : connectionState === "failed" ? "Connection lost" : "Connecting"}</span>
                 </div>
-
-                {/* Realtime Tutoring Status */}
-                {sessionConfig.realtimeTutoringEnabled && (
-                    <div className="feature-badge realtime-enabled" title="Realtime tutoring will activate when struggling">
-                        <MessageCircle size={14} />
-                        <span>RT</span>
-                    </div>
-                )}
-
-                {/* Video Play/Pause Button (shown when story is complete) */}
-                {storyComplete && animationUrl && (
-                  <button
-                    className="video-control-btn"
-                    onClick={() => {
-                      if (videoRef.current) {
-                        if (videoRef.current.paused) {
-                          videoRef.current.play();
-                        } else {
-                          videoRef.current.pause();
-                        }
-                      }
-                    }}
-                    title={isPlaying ? "Pause animation" : "Play animation"}
-                  >
-                    {isPlaying ? <Square size={16} fill="currentColor" /> : <Play size={16} fill="currentColor" />}
-                  </button>
-                )}
-
-                {/* Debug: Trigger Story Completion */}
-                <button
-                  className="debug-complete-btn"
-                  onClick={() => {
-                    setStoryComplete(true);
-                    setShowCongrats(true);
-                    setTimeout(() => setShowCongrats(false), 3000);
-                    fetchMediaStatus();
-                  }}
-                  title="Debug: Complete Story"
-                >
-                  🎬
-                </button>
 
                 {/* Story Selector */}
                 <div className="story-selector">
@@ -888,6 +935,7 @@ export default function ReadingSession({ storyId, setStoryId, stories }: Reading
                     ) : (
                       // Demo story - show dropdown
                       <select
+                      aria-label="Choose a story"
                       value={storyId}
                       onChange={(e) => setStoryId(e.target.value)}
                       className="story-select"
@@ -900,17 +948,24 @@ export default function ReadingSession({ storyId, setStoryId, stories }: Reading
                 </div>
 
                 {/* Main Action Button */}
+                <button type="button" className="microphone-check-link" onClick={openMicrophoneCheck}>
+                  Check microphone
+                </button>
                 <button 
+                    ref={recordingButtonRef}
                     type="button" 
                     onClick={toggleRecording} 
                     className={`action-button ${isRecording ? "stop" : "start"}`}
+                    disabled={isCheckingMicrophone || (!isStarting && !isRecording && (!isConnected || isLoadingStory || !!storyError || storyComplete))}
+                    aria-label={isStarting ? "Cancel microphone request" : isRecording ? "Stop Reading" : "Start Reading"}
                 >
                 {isRecording ? <Square fill="currentColor" size={20} /> : <Mic size={20} />}
-                <span>{isRecording ? "Stop Reading" : "Start Reading"}</span>
+                <span>{isStarting ? "Cancel microphone request" : isRecording ? "Stop Reading" : "Start Reading"}</span>
                 </button>
             </>
         )}
-      </div>
+      </div>}
+      {isCheckingMicrophone && !storyComplete && <MicrophoneCheckDialog onClose={() => setMicrophoneCheckStory(null)} />}
     </div>
   );
 }

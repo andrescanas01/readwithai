@@ -1,0 +1,28 @@
+{
+  "version": "1.0.0",
+  "source": "model_upgrade_phase_plan.md phase 1",
+  "minimum_consecutive_healthy_episodes": 30,
+  "minimum_start_attempts": 100,
+  "minimum_start_success_rate": 0.99,
+  "maximum_session_configuration_p95_ms": 2500.0,
+  "maximum_interruption_stop_p95_ms": 350.0,
+  "maximum_rollout_error_rate": 0.02,
+  "required_rollout_stage_weights": {
+    "disabled_validation": 0.0,
+    "internal": 1.0,
+    "canary_5": 0.05,
+    "canary_25": 0.25,
+    "full_100": 1.0
+  },
+  "required_rollout_stages": [
+    "disabled_validation",
+    "internal",
+    "canary_5",
+    "canary_25",
+    "full_100"
+  ],
+  "stages_requiring_normal_usage_day": [
+    "canary_5",
+    "canary_25"
+  ]
+}

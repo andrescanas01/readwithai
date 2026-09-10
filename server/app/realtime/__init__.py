@@ -1,12 +1,11 @@
 """Realtime tutoring module.
 
-Provides provider-based realtime tutoring implementations that can be
-switched via configuration. Supports OpenAI Realtime API and Google
-ADK bidi-streaming with Gemini.
+Provides the released OpenAI Realtime tutoring implementation behind a
+provider-neutral interface.
 
 Usage:
     from app.realtime import create_realtime_provider
-    provider = create_realtime_provider(settings)
+    provider = create_realtime_provider(settings, stable_subject="opaque-internal-id")
     await provider.start_session(context, callbacks...)
 """
 

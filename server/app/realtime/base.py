@@ -47,6 +47,8 @@ class TutoringContext:
     tools_already_tried: List[str] = field(default_factory=list)
     story_title: str = ""
     story_context: str = ""
+    age_band: str = "unknown"
+    word_type: str = "unclassified"
 
     def to_system_prompt(self) -> str:
         """Generate system prompt for realtime tutoring session.
@@ -143,7 +145,7 @@ AudioOutputCallback = Callable[[bytes], None]
 AudioDoneCallback = Callable[[], None]
 TranscriptCallback = Callable[[str, bool], None]  # (text, is_final)
 ToolCallCallback = Callable[[str, Dict[str, Any]], None]  # (tool_name, args)
-SessionEndCallback = Callable[[bool, str], None]  # (success, reason)
+SessionEndCallback = Callable[[bool, str, str], None]  # (success, reason, success_source)
 
 
 class RealtimeTutorProvider(ABC):
@@ -174,11 +176,11 @@ class RealtimeTutorProvider(ABC):
             on_transcript: Called with child's speech transcription
             on_tool_call: Called when tutor uses a tool (for frontend)
             on_session_end: Called when session ends (success, reason)
-            initial_audio_bytes: Optional audio of the child's last attempt
-                at the word. This provides context to the tutor about what
-                the child said, so it can target specific sounds. The audio
-                should be PCM16 at 16kHz. If provided, this is sent to the
-                realtime API before the initial prompt.
+            initial_audio_bytes: Optional PCM16 16 kHz audio retained in the
+                provider interface for compatibility. The current GA provider
+                deliberately does not send it because committing pre-session
+                audio created a phantom child turn; the system prompt carries
+                server-owned attempt context instead.
 
         Returns:
             True if session started successfully, False otherwise

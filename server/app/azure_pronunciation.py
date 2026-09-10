@@ -10,7 +10,6 @@ import base64
 import io
 import json
 import logging
-import struct
 import time
 import wave
 from dataclasses import dataclass, field
@@ -120,6 +119,7 @@ class AzurePronunciationService:
         self._language = language
         self._timeout = timeout
         self._endpoint = f"https://{region}.stt.speech.microsoft.com/speech/recognition/conversation/cognitiveservices/v1"
+        self._disabled_reason: Optional[str] = None
         logger.info(
             f"AzurePronunciationService initialized (region: {region}, language: {language})"
         )
@@ -144,6 +144,10 @@ class AzurePronunciationService:
         """
         if not audio_bytes or not reference_text:
             logger.warning("Azure assess called with empty audio or reference text")
+            return None
+
+        if self._disabled_reason:
+            logger.debug("Azure assessment skipped: %s", self._disabled_reason)
             return None
 
         # Convert raw PCM to WAV format with proper headers
@@ -189,7 +193,9 @@ class AzurePronunciationService:
 
             elapsed_ms = (time.time() - start_time) * 1000
             logger.info(
-                f"Azure Pronunciation Assessment completed in {elapsed_ms:.0f}ms for word '{reference_text}'"
+                "Azure Pronunciation Assessment completed in %.0fms reference_chars=%s",
+                elapsed_ms,
+                len(reference_text),
             )
 
             return self._parse_response(data, reference_text)
@@ -202,11 +208,19 @@ class AzurePronunciationService:
             return None
         except httpx.HTTPStatusError as e:
             logger.error(
-                f"Azure API error: {e.response.status_code} - {e.response.text[:200]}"
+                "Azure API error status=%s",
+                e.response.status_code,
             )
+            if e.response.status_code in (401, 403):
+                self._disabled_reason = f"auth_error_{e.response.status_code}"
+                logger.error(
+                    "Azure Pronunciation Assessment disabled for this process after HTTP %s. "
+                    "Check AZURE_PRONUNCIATION_ENABLED, AZURE_SPEECH_KEY, and AZURE_SPEECH_REGION.",
+                    e.response.status_code,
+                )
             return None
         except Exception as e:
-            logger.error(f"Azure assessment failed: {e}")
+            logger.error("Azure assessment failed category=%s", type(e).__name__)
             return None
 
     def _parse_response(
@@ -265,20 +279,22 @@ class AzurePronunciationService:
 
             # Log the assessment result
             logger.info(
-                f"Azure assessment for '{reference_text}': "
-                f"accuracy={result.accuracy_score:.0f}%, "
-                f"fluency={result.fluency_score:.0f}%, "
-                f"phonemes={len(phonemes)}, "
-                f"weakest={result.weakest_phoneme.phoneme if result.weakest_phoneme else 'N/A'} "
-                f"({result.weakest_phoneme.accuracy_score:.0f}%)"
-                if result.weakest_phoneme
-                else ""
+                "Azure assessment accuracy=%.0f%% fluency=%.0f%% phoneme_count=%s "
+                "weakest_accuracy=%s",
+                result.accuracy_score,
+                result.fluency_score,
+                len(phonemes),
+                (
+                    f"{result.weakest_phoneme.accuracy_score:.0f}%"
+                    if result.weakest_phoneme
+                    else "N/A"
+                ),
             )
 
             return result
 
         except Exception as e:
-            logger.error(f"Failed to parse Azure response: {e}")
+            logger.error("Failed to parse Azure response category=%s", type(e).__name__)
             return None
 
 

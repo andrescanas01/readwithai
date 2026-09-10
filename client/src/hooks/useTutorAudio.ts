@@ -4,9 +4,9 @@ export type TutorAudioSequenceItem = {
   kind?: string;
   text?: string;
   audio_base64: string;
-  segment_index?: number;
+  segment_index?: number | string;
   // Back-compat: tolerate camelCase or string indices from older payloads.
-  segmentIndex?: number;
+  segmentIndex?: number | string;
 };
 
 export type TutorAudioPayload = {
@@ -26,6 +26,14 @@ function base64ToDataUrl(base64: string, format: string) {
   return `data:audio/${safeFormat};base64,${base64}`;
 }
 
+function releaseAudio(audio: HTMLAudioElement) {
+  audio.onended = null;
+  audio.onerror = null;
+  audio.pause();
+  audio.removeAttribute("src");
+  audio.load();
+}
+
 /**
  * Hook for managing tutor audio playback with queue support.
  *
@@ -36,10 +44,12 @@ function base64ToDataUrl(base64: string, format: string) {
  */
 export function useTutorAudio(
   onPlaybackStarted?: () => void,
-  onPlaybackEnded?: () => void
+  onPlaybackEnded?: () => void,
 ) {
   const [isSpeaking, setIsSpeaking] = useState(false);
-  const [currentSegmentIndex, setCurrentSegmentIndex] = useState<number | null>(null);
+  const [currentSegmentIndex, setCurrentSegmentIndex] = useState<number | null>(
+    null,
+  );
   const [isQueueProcessing, setIsQueueProcessing] = useState(false);
 
   // Action queue - holds actions waiting to be played
@@ -50,6 +60,17 @@ export function useTutorAudio(
   const playTokenRef = useRef(0);
   const isProcessingRef = useRef(false);
   const formatRef = useRef("mp3");
+  const playbackActiveRef = useRef(false);
+  const playbackCallbacksRef = useRef({ onPlaybackStarted, onPlaybackEnded });
+  useEffect(() => {
+    playbackCallbacksRef.current = { onPlaybackStarted, onPlaybackEnded };
+  }, [onPlaybackStarted, onPlaybackEnded]);
+
+  const finishAction = useCallback(() => {
+    if (!playbackActiveRef.current) return;
+    playbackActiveRef.current = false;
+    playbackCallbacksRef.current.onPlaybackEnded?.();
+  }, []);
 
   // Stop all playback immediately (for urgent interruptions only)
   const stop = useCallback(() => {
@@ -61,10 +82,12 @@ export function useTutorAudio(
     setIsQueueProcessing(false);
     isProcessingRef.current = false;
     if (audioElRef.current) {
-      audioElRef.current.pause();
-      audioElRef.current.src = "";
+      const audio = audioElRef.current;
+      audioElRef.current = null;
+      releaseAudio(audio);
     }
-  }, []);
+    finishAction();
+  }, [finishAction]);
 
   // Process the next item in the current sequence
   const playNextInSequence = useCallback(
@@ -79,7 +102,7 @@ export function useTutorAudio(
         setCurrentSegmentIndex(null);
 
         // Notify playback ended for this action
-        onPlaybackEnded?.();
+        finishAction();
 
         // Process next action in queue
         processNextAction(myToken);
@@ -87,34 +110,46 @@ export function useTutorAudio(
       }
 
       // Karaoke highlight: only highlight when playing a segment clip.
-      const rawIndex = (next as any)?.segment_index ?? (next as any)?.segmentIndex;
+      const rawIndex = next.segment_index ?? next.segmentIndex;
       const idx =
         typeof rawIndex === "number"
           ? rawIndex
           : typeof rawIndex === "string"
             ? Number(rawIndex)
             : null;
-      setCurrentSegmentIndex(typeof idx === "number" && Number.isFinite(idx) ? idx : null);
+      setCurrentSegmentIndex(
+        typeof idx === "number" && Number.isFinite(idx) ? idx : null,
+      );
 
-      const audio = new Audio(base64ToDataUrl(next.audio_base64, formatRef.current));
+      const audio = new Audio(
+        base64ToDataUrl(next.audio_base64, formatRef.current),
+      );
       audioElRef.current = audio;
 
-      audio.onended = () => {
+      let settled = false;
+      const finishClip = () => {
+        if (
+          settled ||
+          playTokenRef.current !== myToken ||
+          audioElRef.current !== audio
+        )
+          return;
+        settled = true;
+        audioElRef.current = null;
+        releaseAudio(audio);
         void playNextInSequence(myToken);
       };
-      audio.onerror = () => {
-        // Skip broken clip and continue.
-        void playNextInSequence(myToken);
-      };
+      audio.onended = finishClip;
+      audio.onerror = finishClip;
 
       try {
         await audio.play();
       } catch {
-        // Autoplay might be blocked. Continue to next item.
-        void playNextInSequence(myToken);
+        // A failed play() can also emit error; advance only once.
+        finishClip();
       }
     },
-    [onPlaybackEnded]
+    [finishAction],
   );
 
   // Process the next action in the queue
@@ -147,11 +182,12 @@ export function useTutorAudio(
       formatRef.current = format;
 
       // Notify playback starting
-      onPlaybackStarted?.();
+      playbackActiveRef.current = true;
+      playbackCallbacksRef.current.onPlaybackStarted?.();
 
       void playNextInSequence(myToken);
     },
-    [playNextInSequence, onPlaybackStarted]
+    [playNextInSequence],
   );
 
   // Queue an action for playback (does NOT interrupt current playback)
@@ -175,23 +211,16 @@ export function useTutorAudio(
         processNextAction(myToken);
       }
     },
-    [processNextAction]
+    [processNextAction],
   );
 
   // Play immediately, replacing queue (for manual replay button)
   const playSequence = useCallback(
     async (payload: TutorAudioPayload | undefined | null) => {
-      // Clear queue and play this immediately
-      actionQueueRef.current = [];
-      currentSequenceRef.current = [];
+      stop();
 
       const sequence = payload?.sequence ?? [];
       const format = payload?.format ?? "mp3";
-
-      if (audioElRef.current) {
-        audioElRef.current.pause();
-        audioElRef.current.src = "";
-      }
 
       const filtered = sequence.filter((s) => Boolean(s?.audio_base64));
       if (filtered.length === 0) {
@@ -204,12 +233,13 @@ export function useTutorAudio(
       isProcessingRef.current = true;
       setIsQueueProcessing(true);
 
-      const myToken = ++playTokenRef.current;
+      const myToken = playTokenRef.current;
 
-      onPlaybackStarted?.();
+      playbackActiveRef.current = true;
+      playbackCallbacksRef.current.onPlaybackStarted?.();
       await playNextInSequence(myToken);
     },
-    [playNextInSequence, onPlaybackStarted]
+    [playNextInSequence, stop],
   );
 
   // Cleanup on unmount.

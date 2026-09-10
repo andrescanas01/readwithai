@@ -58,7 +58,7 @@ def save_illustration(
     filepath = ILLUSTRATIONS_DIR / filename
 
     filepath.write_bytes(image_bytes)
-    logger.info(f"Saved illustration: {filepath}")
+    logger.info("Saved illustration page=%s bytes=%s", page_number, len(image_bytes))
 
     return str(filepath)
 
@@ -117,7 +117,7 @@ def save_animation(
     filepath = ANIMATIONS_DIR / filename
 
     filepath.write_bytes(video_bytes)
-    logger.info(f"Saved animation: {filepath}")
+    logger.info("Saved animation page=%s bytes=%s", page_number, len(video_bytes))
 
     return str(filepath)
 
@@ -168,7 +168,7 @@ def delete_illustration(story_id: str, page_number: int) -> bool:
     path = get_illustration_path(story_id, page_number)
     if path:
         Path(path).unlink()
-        logger.info(f"Deleted illustration: {path}")
+        logger.info("Deleted illustration page=%s", page_number)
         return True
     return False
 
@@ -186,7 +186,7 @@ def delete_animation(story_id: str, page_number: int) -> bool:
     path = get_animation_path(story_id, page_number)
     if path:
         Path(path).unlink()
-        logger.info(f"Deleted animation: {path}")
+        logger.info("Deleted animation page=%s", page_number)
         return True
     return False
 
@@ -215,8 +215,9 @@ def delete_story_media(story_id: str) -> dict:
         animations_deleted += 1
 
     logger.info(
-        f"Deleted media for story {story_id}: "
-        f"{illustrations_deleted} illustrations, {animations_deleted} animations"
+        "Deleted story media illustrations=%s animations=%s",
+        illustrations_deleted,
+        animations_deleted,
     )
 
     return {

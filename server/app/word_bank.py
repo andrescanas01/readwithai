@@ -7,9 +7,49 @@ add them to a user's known words knowledge base upon story completion.
 from __future__ import annotations
 
 import re
-from typing import List
+from typing import Iterable, List
 
 from .models import add_known_words
+
+_OUTER_PUNCT = ".,!?;:\"()[]{}…—–"
+_OUTER_QUOTES = "\"'"
+
+
+def normalize_word_list(words: Iterable[str]) -> List[str]:
+    """Clean and dedupe a list of raw word strings for storage.
+
+    Used by every code path that writes to ``known_words`` (onboarding textarea,
+    dashboard textarea, OCR results). Rules:
+
+    - trim whitespace
+    - lowercase
+    - strip leading/trailing punctuation but keep internal apostrophes/hyphens
+    - drop empty tokens and tokens with no alphabetic character
+    - dedupe while preserving first-seen order
+
+    Args:
+        words: Iterable of raw word strings.
+
+    Returns:
+        List of normalized words in first-seen order.
+    """
+    seen: set[str] = set()
+    out: List[str] = []
+    for raw in words:
+        if not isinstance(raw, str):
+            continue
+        word = raw.strip().lower()
+        word = word.strip(_OUTER_PUNCT)
+        word = word.strip(_OUTER_QUOTES)
+        if not word:
+            continue
+        if not re.search(r"[a-z]", word):
+            continue
+        if word in seen:
+            continue
+        seen.add(word)
+        out.append(word)
+    return out
 
 
 def extract_story_words(story_content: str) -> List[str]:

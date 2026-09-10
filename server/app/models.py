@@ -208,17 +208,21 @@ def update_user_profile(
 
 def add_known_words(user_id: int, words: List[str], source: str = "onboarding") -> int:
     """Add known words for a user. Returns count of words added."""
+    # Local import avoids a circular dependency with word_bank.py
+    from .word_bank import normalize_word_list
+
+    normalized = normalize_word_list(words)
+    if not normalized:
+        return 0
+
     with get_db() as conn:
         cursor = conn.cursor()
         count = 0
-        for word in words:
-            word_lower = word.strip().lower()
-            if not word_lower:
-                continue
+        for word in normalized:
             try:
                 cursor.execute(
                     "INSERT INTO known_words (user_id, word, source) VALUES (?, ?, ?)",
-                    (user_id, word_lower, source),
+                    (user_id, word, source),
                 )
                 count += 1
             except sqlite3.IntegrityError:
@@ -233,7 +237,7 @@ def get_known_words(user_id: int) -> List[str]:
     with get_db() as conn:
         cursor = conn.cursor()
         cursor.execute(
-            "SELECT word FROM known_words WHERE user_id = ? ORDER BY word",
+            "SELECT word FROM known_words WHERE user_id = ? AND learning_status = 'known' ORDER BY word",
             (user_id,),
         )
         return [row["word"] for row in cursor.fetchall()]

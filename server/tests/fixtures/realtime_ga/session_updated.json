@@ -1,0 +1,9 @@
+{
+  "type": "session.updated",
+  "event_id": "event_fixture_session_updated",
+  "session": {
+    "id": "sess_fixture",
+    "type": "realtime",
+    "model": "gpt-realtime-2.1"
+  }
+}

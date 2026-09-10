@@ -1,0 +1,48 @@
+{
+  "version": "reading-experience-v1",
+  "purpose": "First local UX improvement attempt; not a learning-efficacy trial",
+  "targets": {
+    "controlled_case_pass_rate": 1.0,
+    "live_owned_tracks_after_exit": 0,
+    "late_playback_after_exit": 0,
+    "returning_start_p90_seconds": 60,
+    "recovery_window_seconds": 15,
+    "paired_recovery_gain_percentage_points": 10,
+    "formative_family_pairs_minimum": 8,
+    "formative_family_pairs_planned_maximum": 12
+  },
+  "definitions": {
+    "start": "From the observer inviting the signed-in family to begin reading on Home to confirmed listening with the intended text. Record every offered start, including declined, failed and unobserved starts.",
+    "returning_start": "Report time among returning starters, time among unassisted returning starters, and the separate proportion of all offered returning starts completed unassisted within 60 seconds.",
+    "recovery": "Target and next word independently read within 15 seconds after audible help ends, no further hint, imitation-only response, manual advance or caregiver help. Unknown/unscorable results remain in the all-episode denominator and are reported separately.",
+    "paired_recovery": "Match baseline and candidate by family and preassigned match_id. Average episode-pair differences within each family, then weight families equally. Descriptive family-cluster bootstrap interval; no randomized causal claim.",
+    "delayed_practice": "Only the first started review attempt, completed with independent-only target observations and parent-reported no caregiver help, qualifies. Start and every target observation must be inside [24,48) or [168,192) hours after completed initial retry. Missing follow-ups, manual/assisted/uncertain results and late reviews are visible, not deleted.",
+    "exit": "After leaving or stopping, independently inspect owned capture tracks and observe whether any app-owned playback arrives late. Uninspected is unknown, not zero.",
+    "controlled": "Every required evidence class for every case must pass with an artifact. Browser fixtures do not satisfy physical-device checks. Missing evidence blocks a complete result.",
+    "outside_learning": "20 school-known words survive restart and enter the next saved story plan without creating app attempts or requiring retesting. Corrections preserve app observations.",
+    "boundary": "Separate synthetic, adult-simulation and family observations. Never merge them into one improvement rate. No child recordings or transcript export is required. Educator/provider/family approval and execution remain separate gates."
+  },
+  "cases": [
+    {"id": "new_family_start", "requirement": "Skip setup/import/check-in; begin the intended short text with no invented results.", "evidence": ["isolated_journey"]},
+    {"id": "permission_recovery", "requirement": "Deny then grant microphone permission and start successfully; copy remains accurate.", "evidence": ["browser_fixture", "physical_device"]},
+    {"id": "late_permission_exit", "requirement": "Grant after navigation; acquired tracks stop and no late playback starts.", "evidence": ["browser_fixture"]},
+    {"id": "missing_device", "requirement": "Missing/disconnected input has actionable recovery and never claims listening.", "evidence": ["browser_fixture", "physical_device"]},
+    {"id": "quiet_input", "requirement": "Quiet input offers a microphone check, not a low-ability judgment.", "evidence": ["browser_fixture", "physical_device"]},
+    {"id": "capture_lifecycle", "requirement": "Repeated start/pause/resume/switch/exit owns only one stream and leaves none live.", "evidence": ["browser_fixture", "physical_device"]},
+    {"id": "touch_keyboard_controls", "requirement": "Start/Pause/Help/manual controls are named and reachable at 320/390px and by keyboard.", "evidence": ["browser_fixture", "physical_device"]},
+    {"id": "restart_and_lost_ack", "requirement": "Abrupt backend restart with delivered or lost ACK restores exactly once; recording stays paused until requested.", "evidence": ["isolated_journey"]},
+    {"id": "missing_story", "requirement": "Missing/inaccessible text offers retry/back, never unrelated sample content.", "evidence": ["browser_fixture", "isolated_journey"]},
+    {"id": "ownership_versions_tabs", "requirement": "Other accounts, stale content and competing tabs cannot read or overwrite another owned attempt.", "evidence": ["isolated_journey"]},
+    {"id": "checkpoint_reread", "requirement": "Reload and reread preserve exact checkpoints, one completion and distinct attempt history.", "evidence": ["isolated_journey"]},
+    {"id": "failed_save", "requirement": "Injected durable-write failure cannot claim Saved; recovery does not duplicate outcomes.", "evidence": ["isolated_journey"]},
+    {"id": "school_sync", "requirement": "20 typed school words/context/date survive process restart and inform next plan without app results.", "evidence": ["isolated_journey"]},
+    {"id": "scan_cancel_overlap", "requirement": "Cancel saves nothing; confirmed overlapping typed/scanned words count once.", "evidence": ["isolated_journey"]},
+    {"id": "honest_home_library", "requirement": "Empty/import-only accounts have no earned activity; failed loads fabricate no counts; actions are usable or explicit.", "evidence": ["isolated_journey"]},
+    {"id": "practice_summary", "requirement": "Practice is optional/bounded; manual/help/unclear/independent remain distinct; parent summary matches records.", "evidence": ["isolated_journey"]},
+    {"id": "review_timing", "requirement": "First-attempt windows, non-return, late/manual/assisted/uncertain reviews and retries are classified without fake retention.", "evidence": ["repository", "isolated_journey"]},
+    {"id": "comprehension", "requirement": "One optional question is answerable from saved text; parent response cannot change ASR, known words or completion.", "evidence": ["isolated_journey", "educator_review"]},
+    {"id": "completion_media", "requirement": "Full media visible at desktop/phone sizes; playback/replay/fullscreen/retry work and stop on navigation.", "evidence": ["browser_fixture", "physical_device"]},
+    {"id": "sign_out_resume", "requirement": "Sign-out/in preserves last durable place and isolates learner state.", "evidence": ["isolated_journey"]},
+    {"id": "planned_content", "requirement": "Frozen skill/topic/budget constraints, school-known exceptions and bounded rejection/fallback work; real content reviewed.", "evidence": ["repository", "educator_review", "authorized_provider"]}
+  ]
+}
